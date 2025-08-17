@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern UI - Multi-Group Custom Path Circles</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        /* Custom styles for range inputs */
+        input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 8px; background: #4a5568; border-radius: 9999px; outline: none; opacity: 0.7; transition: opacity .2s; }
+        input[type="range"]:hover { opacity: 1; }
+        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; background: #a0aec0; cursor: pointer; border-radius: 50%; border: 2px solid #2d3748; }
+        input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; background: #a0aec0; cursor: pointer; border-radius: 50%; border: 2px solid #2d3748; }
+        /* Custom scrollbar for controls container */
+        #allControlsContainer::-webkit-scrollbar { width: 8px; }
+        #allControlsContainer::-webkit-scrollbar-track { background: #2d3748; border-radius: 10px; }
+        #allControlsContainer::-webkit-scrollbar-thumb { background: #718096; border-radius: 10px; }
+        #allControlsContainer::-webkit-scrollbar-thumb:hover { background: #a0aec0; }
+        #canvasContainer {
+             overflow-x: auto;
+             scrollbar-color: #718096 #2d3748;
+             scrollbar-width: thin;
+        }
+         #canvasContainer::-webkit-scrollbar {
+            height: 12px;
+        }
+        #canvasContainer::-webkit-scrollbar-track {
+            background: #2d3748;
+        }
+        #canvasContainer::-webkit-scrollbar-thumb {
+            background-color: #718096;
+            border-radius: 10px;
+            border: 3px solid #2d3748;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-200">
+
+    <div id="mainContainer" class="flex flex-col lg:flex-row w-full min-h-screen gap-4 p-4">
+        
+        <!-- Canvas Area -->
+        <div id="canvasContainer" class="flex-grow flex items-center justify-start bg-gray-800 rounded-xl shadow-lg p-4">
+            <canvas id="myCanvas" class="rounded-lg shadow-inner"></canvas>
+        </div>
+
+        <!-- Controls Panel -->
+        <div id="allControlsContainer" class="w-full lg:w-[420px] lg:min-w-[420px] lg:max-h-[calc(100vh-2rem)] overflow-y-auto bg-gray-800 p-4 rounded-xl shadow-lg space-y-4">
+            <div class="text-center p-2 bg-gray-900 rounded-lg">
+                <h2 id="activeGroupTitle" class="text-xl font-bold text-indigo-400"></h2>
+            </div>
+            <div id="radiusControls" class="controls-group bg-gray-900 p-4 rounded-lg"></div>
+            <div class="controls-group bg-gray-900 p-4 rounded-lg">
+                <h3 class="text-lg font-semibold mb-3 border-b border-gray-700 pb-2">Display Options</h3>
+                <div class="checkbox-item flex items-center">
+                    <input type="checkbox" id="showCirclesToggle" checked class="h-5 w-5 bg-gray-700 border-gray-600 text-indigo-500 focus:ring-indigo-500 rounded">
+                    <label for="showCirclesToggle" class="ml-3 text-sm font-medium">Show Helper Circles</label>
+                </div>
+                 <div class="checkbox-item flex items-center mt-2">
+                    <input type="checkbox" id="showTangentsToggle" class="h-5 w-5 bg-gray-700 border-gray-600 text-indigo-500 focus:ring-indigo-500 rounded">
+                    <label for="showTangentsToggle" class="ml-3 text-sm font-medium">Show Tangent Labels</label>
+                </div>
+            </div>
+            <div id="csvButtonContainer" class="controls-group bg-gray-900 p-4 rounded-lg">
+                <h3 class="text-lg font-semibold mb-3 border-b border-gray-700 pb-2">Configuration</h3>
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="saveSceneButton" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Save Scene (JSON)</button>
+                    <button id="loadSceneButton" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Load Scene (JSON)</button>
+                </div>
+                <button id="saveActiveGroupCsvButton" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300 mt-2">Save Active Group (CSV)</button>
+                <input type="file" id="loadSceneInput" class="hidden" accept=".json">
+            </div>
+            <div id="presetControls" class="controls-group bg-gray-900 p-4 rounded-lg">
+                 <h3 class="text-lg font-semibold mb-3 border-b border-gray-700 pb-2">Scene Presets</h3>
+                 <div id="presetStatus" class="text-center text-sm text-gray-400 h-5 mb-2"></div>
+                <div class="preset-buttons grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+            </div>
+            <div id="playbackControls" class="controls-group bg-gray-900 p-4 rounded-lg">
+                <h3 class="text-lg font-semibold mb-3 border-b border-gray-700 pb-2">Scene Playback</h3>
+                <div class="space-y-3">
+                    <div class="control-item flex items-center justify-between"><label for="playbackDelay" class="text-sm font-medium">Transition (ms):</label><input type="number" id="playbackDelay" value="1000" min="100" step="100" class="w-24 bg-gray-700 border border-gray-600 rounded-md p-1 text-right text-sm"></div>
+                     <div class="control-item flex items-center justify-between"><label for="playbackPause" class="text-sm font-medium">Pause (ms):</label><input type="number" id="playbackPause" value="500" min="0" step="100" class="w-24 bg-gray-700 border border-gray-600 rounded-md p-1 text-right text-sm"></div>
+                    <div class="control-item flex items-center justify-between"><label for="tweeningFunction" class="text-sm font-medium">Tweening:</label>
+                        <select id="tweeningFunction" class="w-auto flex-grow bg-gray-700 border border-gray-600 rounded-md p-1.5 text-sm">
+                             <option value="linear">Linear</option>
+                             <option value="easeInSine">Ease-In Sine</option>
+                             <option value="easeOutSine">Ease-Out Sine</option>
+                             <option value="easeInOutSine">Ease-In-Out Sine</option>
+                             <option value="easeInQuad">Ease-In Quad</option>
+                             <option value="easeOutQuad">Ease-Out Quad</option>
+                             <option value="easeInOutQuad">Ease-In-Out Quad</option>
+                             <option value="easeInCubic">Ease-In Cubic</option>
+                             <option value="easeOutCubic">Ease-Out Cubic</option>
+                             <option value="easeInOutCubic" selected>Ease-In-Out Cubic</option>
+                             <option value="easeInQuart">Ease-In Quart</option>
+                             <option value="easeOutQuart">Ease-Out Quart</option>
+                             <option value="easeInOutQuart">Ease-In-Out Quart</option>
+                             <option value="easeInQuint">Ease-In Quint</option>
+                             <option value="easeOutQuint">Ease-Out Quint</option>
+                             <option value="easeInOutQuint">Ease-In-Out Quint</option>
+                             <option value="easeInExpo">Ease-In Expo</option>
+                             <option value="easeOutExpo">Ease-Out Expo</option>
+                             <option value="easeInOutExpo">Ease-In-Out Expo</option>
+                             <option value="easeInCirc">Ease-In Circ</option>
+                             <option value="easeOutCirc">Ease-Out Circ</option>
+                             <option value="easeInOutCirc">Ease-In-Out Circ</option>
+                             <option value="easeInBack">Ease-In Back</option>
+                             <option value="easeOutBack">Ease-Out Back</option>
+                             <option value="easeInOutBack">Ease-In-Out Back</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 pt-2">
+                        <button id="playPresetsButton" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300 disabled:bg-gray-600 disabled:cursor-not-allowed">Play</button>
+                        <button id="stopPresetsButton" disabled class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300 disabled:bg-gray-600 disabled:cursor-not-allowed">Stop</button>
+                    </div>
+                     <button id="recordAnimationButton" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-2 px-4 rounded-lg transition duration-300 mt-2">Record Animation (SVG)</button>
+                </div>
+            </div>
+            <div id="downloadButtonContainer" class="controls-group bg-gray-900 p-4 rounded-lg">
+                <h3 class="text-lg font-semibold mb-3 border-b border-gray-700 pb-2">Download</h3>
+                <button id="downloadSvgButton" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Download Scene (SVG)</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Canvas and Context Setup ---
+        const canvas = document.getElementById('myCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // --- Global State & Constants ---
+        const NUM_GROUPS = 5;
+        const VIRTUAL_WIDTH = 1000;
+        const CLIP_SIZE = 250;
+        const GROUP_GAP = 25;
+        const PADDING = 300;
+        let circleGroups = [];
+        let activeGroupId = 0;
+        let globalRenderId = null;
+        let globalShowCircles = true;
+        let globalShowTangentLabels = false;
+        let presets = [null, null, null, null, null];
+
+        // Playback & Recording state
+        let isPlaying = false;
+        let isRecording = false;
+        let animationFrames = [];
+        let playbackAnimationId = null;
+        let playbackSourceState = null;
+        let playbackTargetState = null;
+        let currentPlaybackPresetIndex = 0;
+        let recordingStartIndex = -1;
+        let playbackTransitionStartTime = 0;
+        let totalAnimationTime = 0;
+
+        // --- Utility Functions ---
+        function point(x, y) { return { x, y }; }
+        function distance(p1, p2) { const dx = p2.x - p1.x; const dy = p2.y - p1.y; return Math.sqrt(dx * dx + dy * dy); }
+        function subtract(p1, p2) { return { x: p1.x - p2.x, y: p1.y - p2.y }; }
+        function isLeft(p0, p1, p2) { return (p1.x - p0.x) * (p2.y - p0.y) - (p1.y - p0.y) * (p2.x - p0.x); }
+        
+        // --- Easing Functions ---
+        const tweeningFunctions={linear:t=>t,easeInSine:t=>1-Math.cos(t*Math.PI/2),easeOutSine:t=>Math.sin(t*Math.PI/2),easeInOutSine:t=>-(Math.cos(Math.PI*t)-1)/2,easeInQuad:t=>t*t,easeOutQuad:t=>1-(1-t)*(1-t),easeInOutQuad:t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2,easeInCubic:t=>t*t*t,easeOutCubic:t=>1-Math.pow(1-t,3),easeInOutCubic:t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,easeInQuart:t=>t*t*t*t,easeOutQuart:t=>1-Math.pow(1-t,4),easeInOutQuart:t=>t<.5?8*t*t*t*t:1-Math.pow(-2*t+2,4)/2,easeInQuint:t=>t*t*t*t*t,easeOutQuint:t=>1-Math.pow(1-t,5),easeInOutQuint:t=>t<.5?16*t*t*t*t*t:1-Math.pow(-2*t+2,5)/2,easeInExpo:t=>t===0?0:Math.pow(2,10*t-10),easeOutExpo:t=>t===1?1:1-Math.pow(2,-10*t),easeInOutExpo:t=>t===0?0:t===1?1:t<.5?Math.pow(2,20*t-10)/2:(2-Math.pow(2,-20*t+10))/2,easeInCirc:t=>1-Math.sqrt(1-Math.pow(t,2)),easeOutCirc:t=>Math.sqrt(1-Math.pow(t-1,2)),easeInOutCirc:t=>t<.5?(1-Math.sqrt(1-Math.pow(2*t,2)))/2:(Math.sqrt(1-Math.pow(-2*t+2,2))+1)/2,easeInBack:t=>{const c1=1.70158;const c3=c1+1;return c3*t*t*t-c1*t*t;},easeOutBack:t=>{const c1=1.70158;const c3=c1+1;return 1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2);},easeInOutBack:t=>{const c1=1.70158;const c2=c1*1.525;return t<.5?Math.pow(2*t,2)*((c2+1)*2*t-c2)/2:(Math.pow(2*t-2,2)*((c2+1)*(t*2-2)+c2)+2)/2}};
+        function lerp(start, end, t) { return start * (1 - t) + end * t; }
+
+        // --- Data Structure Creation ---
+        function createCircle(center, radius, id) {
+            return { center: { ...center }, radius, fillColor: 'rgba(0, 0, 0, 0.2)', id };
+        }
+
+        function createCircleGroup(id) {
+            let initialRadii = [];
+            let initialPositions = [];
+            let circleCount = 6;
+            const viewCenter = { x: VIRTUAL_WIDTH / 2, y: 1000 / 2 };
+
+            if (id === 0) {
+                initialRadii = [40, 75, 30, 40, 55, 28];
+                initialPositions = [point(viewCenter.x-105, viewCenter.y+130), point(viewCenter.x-96, viewCenter.y-96), point(viewCenter.x+41, viewCenter.y-57), point(viewCenter.x+114, viewCenter.y-113), point(viewCenter.x+81, viewCenter.y+96), point(viewCenter.x-32, viewCenter.y+58)];
+            } else {
+                let baseRadii;
+                let basePositions;
+
+                if (id === 1) {
+                    baseRadii = [70, 40, 36, 47, 47, 20];
+                    basePositions = [point(viewCenter.x - 75, viewCenter.y - 100), point(viewCenter.x + 92, viewCenter.y - 104), point(viewCenter.x - 63, viewCenter.y - 64), point(viewCenter.x + 108, viewCenter.y + 86), point(viewCenter.x - 85, viewCenter.y + 109), point(viewCenter.x - 20, viewCenter.y + 73)];
+                } else if (id === 2) {
+                    baseRadii = [50, 50, 50, 50, 50, 50];
+                    basePositions = [point(viewCenter.x - 125, viewCenter.y - 125), point(viewCenter.x + 10, viewCenter.y - 50), point(viewCenter.x + 150, viewCenter.y - 125), point(viewCenter.x + 88, viewCenter.y + 59), point(viewCenter.x, viewCenter.y + 165), point(viewCenter.x - 74, viewCenter.y + 60)];
+                } else if (id === 3) {
+                    baseRadii = [40, 75, 30, 40, 55, 28];
+                    basePositions = [point(viewCenter.x - 105, viewCenter.y + 130), point(viewCenter.x - 96, viewCenter.y - 96), point(viewCenter.x + 41, viewCenter.y - 57), point(viewCenter.x + 114, viewCenter.y - 113), point(viewCenter.x + 81, viewCenter.y + 96), point(viewCenter.x - 32, viewCenter.y + 58)];
+                } else if (id === 4) {
+                    circleCount = 7;
+                    baseRadii = [40, 40, 40, 40, 40, 40, 40];
+                    basePositions = [point(viewCenter.x - 162, viewCenter.y + 149), point(viewCenter.x - 101, viewCenter.y - 163), point(viewCenter.x, viewCenter.y - 55), point(viewCenter.x + 170, viewCenter.y - 168), point(viewCenter.x + 99, viewCenter.y + 2), point(viewCenter.x + 118, viewCenter.y + 148), point(viewCenter.x - 15, viewCenter.y + 81)];
+                }
+                initialRadii = baseRadii;
+                initialPositions = basePositions;
+            }
+            
+            let circlesData = [];
+            for (let i = 0; i < circleCount; i++) { circlesData.push(createCircle(initialPositions[i], initialRadii[i], i)); }
+            return { id, circlesData, activeItem: null, dragOffset: { x: 0, y: 0 }, lastFocusedRadiusControlIndex: 0 };
+        }
+
+        // --- UI Population ---
+        function populateControlsForGroup(groupId) {
+            const group = circleGroups[groupId];
+            if (!group) return;
+            activeGroupId = groupId;
+            document.getElementById('activeGroupTitle').textContent = `Editing Group ${groupId + 1}`;
+            const radiusControlsDiv = document.getElementById('radiusControls');
+            radiusControlsDiv.innerHTML = '<h3 class="text-lg font-semibold mb-4 border-b border-gray-700 pb-2">Circle Radii</h3>';
+            group.circlesData.forEach((circle, i) => {
+                const controlItemDiv = document.createElement('div');
+                controlItemDiv.className = 'control-item space-y-2 mb-4';
+                controlItemDiv.innerHTML = `<div class="flex justify-between items-center text-sm"><label for="radius_slider_${i}" class="font-medium">Circle ${i + 1} (C${i})</label><input type="number" id="radius_num_${i}" value="${circle.radius.toFixed(0)}" min="0" max="400" step="1" class="w-20 bg-gray-700 border border-gray-600 rounded-md p-1 text-right text-xs"></div><input type="range" id="radius_slider_${i}" value="${circle.radius}" min="0" max="400" step="1">`;
+                radiusControlsDiv.appendChild(controlItemDiv);
+                const slider = controlItemDiv.querySelector(`#radius_slider_${i}`);
+                const numberInput = controlItemDiv.querySelector(`#radius_num_${i}`);
+                const handleRadiusChange = (newRadius) => { group.circlesData[i].radius = newRadius; numberInput.value = newRadius.toFixed(0); slider.value = newRadius; group.lastFocusedRadiusControlIndex = i; };
+                slider.addEventListener('input', (e) => handleRadiusChange(parseFloat(e.target.value)));
+                numberInput.addEventListener('input', (e) => handleRadiusChange(parseFloat(e.target.value) || 0));
+                slider.addEventListener('focus', () => group.lastFocusedRadiusControlIndex = i);
+                numberInput.addEventListener('focus', () => group.lastFocusedRadiusControlIndex = i);
+            });
+        }
+        
+        function populatePresetButtons() {
+            const presetButtonsDiv = document.querySelector('#presetControls .preset-buttons');
+            presetButtonsDiv.innerHTML = '';
+             for (let i = 0; i < 5; i++) {
+                const presetGroupDiv = document.createElement('div');
+                presetGroupDiv.className = 'grid grid-cols-2 gap-2';
+                presetGroupDiv.innerHTML = `<button data-preset-index="${i}" class="preset-load w-full bg-gray-600 hover:bg-gray-500 text-white font-bold py-2 px-4 rounded-lg transition duration-300 text-sm">Load P${i + 1}</button><button data-preset-index="${i}" class="preset-save w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300 text-sm">Save P${i + 1}</button>`;
+                presetButtonsDiv.appendChild(presetGroupDiv);
+            }
+        }
+
+        // --- Path and Tangent Calculations ---
+        function calculateOuterTangents(c1_center, r1, c2_center, r2) {r1 = Math.max(0, r1); r2 = Math.max(0, r2); const d = distance(c1_center, c2_center); const EPSILON = 1e-6; if (d <= Math.abs(r1 - r2) + EPSILON && !(r1 < EPSILON && r2 < EPSILON)) return []; if (r1 < EPSILON && r2 < EPSILON) return []; if (r1 < EPSILON) { if (d <= r2 + EPSILON) return []; let ratio = r2/d; if (Math.abs(ratio) > 1) ratio = Math.sign(ratio); const angle_offset = Math.acos(ratio); const angle_c2_c1 = Math.atan2(c1_center.y - c2_center.y, c1_center.x - c2_center.x); const t2a = {x: c2_center.x + r2 * Math.cos(angle_c2_c1 + angle_offset), y: c2_center.y + r2 * Math.sin(angle_c2_c1 + angle_offset)}; const t2b = {x: c2_center.x + r2 * Math.cos(angle_c2_c1 - angle_offset), y: c2_center.y + r2 * Math.sin(angle_c2_c1 - angle_offset)}; return [{ p1: c1_center, p2: t2a }, { p1: c1_center, p2: t2b }]; } if (r2 < EPSILON) { if (d <= r1 + EPSILON) return []; let ratio = r1/d; if (Math.abs(ratio) > 1) ratio = Math.sign(ratio); const angle_offset = Math.acos(ratio); const angle_c1_c2 = Math.atan2(c2_center.y - c1_center.y, c2_center.x - c1_center.x); const t1a = {x: c1_center.x + r1 * Math.cos(angle_c1_c2 + angle_offset), y: c1_center.y + r1 * Math.sin(angle_c1_c2 + angle_offset)}; const t1b = {x: c1_center.x + r1 * Math.cos(angle_c1_c2 - angle_offset), y: c1_center.y + r1 * Math.sin(angle_c1_c2 - angle_offset)}; return [{ p1: t1a, p2: c2_center }, { p1: t1b, p2: c2_center }]; } const angle_centers = Math.atan2(c2_center.y - c1_center.y, c2_center.x - c1_center.x); let val_for_asin = (r1 - r2) / d; if (Math.abs(val_for_asin) > 1) val_for_asin = Math.sign(val_for_asin); const beta = Math.asin(val_for_asin); const t1a = {x: c1_center.x + r1 * Math.cos(angle_centers - beta + Math.PI / 2), y: c1_center.y + r1 * Math.sin(angle_centers - beta + Math.PI / 2)}; const t2a = {x: c2_center.x + r2 * Math.cos(angle_centers - beta + Math.PI / 2), y: c2_center.y + r2 * Math.sin(angle_centers - beta + Math.PI / 2)}; const t1b = {x: c1_center.x + r1 * Math.cos(angle_centers + beta - Math.PI / 2), y: c1_center.y + r1 * Math.sin(angle_centers + beta - Math.PI / 2)}; const t2b = {x: c2_center.x + r2 * Math.cos(angle_centers + beta - Math.PI / 2), y: c2_center.y + r2 * Math.sin(angle_centers + beta - Math.PI / 2)}; return [{ p1: t1a, p2: t2a }, { p1: t1b, p2: t2b }];}
+        function calculateInnerTangents(c1_center, r1, c2_center, r2) {r1 = Math.max(0, r1); r2 = Math.max(0, r2); const EPSILON = 1e-6; if (r1 < EPSILON) return calculateOuterTangents(c1_center, 0, c2_center, r2); if (r2 < EPSILON) return calculateOuterTangents(c1_center, r1, c2_center, 0); const d = distance(c1_center, c2_center); if (d <= r1 + r2 + EPSILON) return [];  const alpha = Math.atan2(c2_center.y - c1_center.y, c2_center.x - c1_center.x); let val_for_acos = (r1 + r2) / d; if (Math.abs(val_for_acos) > 1) val_for_acos = Math.sign(val_for_acos); const beta = Math.acos(val_for_acos);  const p1_on_c1 = {x: c1_center.x + r1 * Math.cos(alpha + beta), y: c1_center.y + r1 * Math.sin(alpha + beta)}; const p1_on_c2 = {x: c2_center.x + r2 * Math.cos(alpha + beta + Math.PI), y: c2_center.y + r2 * Math.sin(alpha + beta + Math.PI)}; const p2_on_c1 = {x: c1_center.x + r1 * Math.cos(alpha - beta), y: c1_center.y + r1 * Math.sin(alpha - beta)}; const p2_on_c2 = {x: c2_center.x + r2 * Math.cos(alpha - beta + Math.PI), y: c2_center.y + r2 * Math.sin(alpha - beta + Math.PI)}; return [{ p1: p1_on_c1, p2: p1_on_c2 }, { p1: p2_on_c1, p2: p2_on_c2 }];}
+        function getArcFlags(circle_center, r, pStart, pEnd, sweepFlag) { const EPSILON = 1e-6; if (!pStart || !pEnd || r < EPSILON) return { largeArcFlag: 0, sweepFlag: sweepFlag }; const angleStart = Math.atan2(pStart.y - circle_center.y, pStart.x - circle_center.x); const angleEnd = Math.atan2(pEnd.y - circle_center.y, pEnd.x - circle_center.x); let deltaAngle = angleEnd - angleStart; if (sweepFlag === 1) { while (deltaAngle <= -EPSILON) deltaAngle += 2 * Math.PI; while (deltaAngle >= 2 * Math.PI - EPSILON) deltaAngle -= 2 * Math.PI; } else { while (deltaAngle >= EPSILON) deltaAngle -= 2 * Math.PI; while (deltaAngle <= -2 * Math.PI + EPSILON) deltaAngle += 2 * Math.PI; } const largeArcFlag = (Math.abs(deltaAngle) > Math.PI + EPSILON) ? 1 : 0; return { largeArcFlag, sweepFlag }; }
+        
+        function getPathDataByRules(allCircles, rules) {
+             const EPSILON = 1e-6;
+             if (allCircles.length === 0 || allCircles.length !== rules.length) return "";
+             const numCircles = allCircles.length;
+
+             const connectionPoints = [];
+             for (let i = 0; i < numCircles; i++) {
+                 const c_curr = allCircles[i];
+                 const c_next = allCircles[(i + 1) % numCircles];
+                 const outerT = calculateOuterTangents(c_curr.center, c_curr.radius, c_next.center, c_next.radius);
+                 const innerT = calculateInnerTangents(c_curr.center, c_curr.radius, c_next.center, c_next.radius);
+
+                 if (outerT.length < 2 || innerT.length < 2) return "";
+
+                 const p1 = isLeft(outerT[0].p1, outerT[0].p2, c_curr.center) > 0 ? outerT[0] : outerT[1];
+                 const p2 = isLeft(outerT[0].p1, outerT[0].p2, c_curr.center) > 0 ? outerT[1] : outerT[0];
+                 const x1 = isLeft(innerT[0].p1, innerT[0].p2, c_curr.center) > 0 ? innerT[0] : innerT[1];
+                 const x2 = isLeft(innerT[0].p1, innerT[0].p2, c_curr.center) > 0 ? innerT[1] : innerT[0];
+
+                 let chosenTangent;
+                 switch (rules[i].tangent) {
+                     case 'P1': chosenTangent = p1; break;
+                     case 'P2': chosenTangent = p2; break;
+                     case 'X1': chosenTangent = x1; break;
+                     case 'X2': chosenTangent = x2; break;
+                     default: return "";
+                 }
+                 connectionPoints.push({ departure: chosenTangent.p1, arrival: chosenTangent.p2 });
+             }
+            
+             let pathPoints = [];
+             let currentArcStartPt = connectionPoints[numCircles - 1].arrival;
+             pathPoints.push({ type: 'M', x: currentArcStartPt.x, y: currentArcStartPt.y });
+
+             for (let i = 0; i < numCircles; i++) {
+                 const c_curr = allCircles[i];
+                 const arcEndPt = connectionPoints[i].departure;
+                 const lineEndPt = connectionPoints[i].arrival;
+                 const sweepFlag = rules[i].sweep;
+
+                 const arc = getArcFlags(c_curr.center, c_curr.radius, currentArcStartPt, arcEndPt, sweepFlag);
+                
+                 if (c_curr.radius > EPSILON && distance(currentArcStartPt, arcEndPt) > EPSILON) {
+                     pathPoints.push({ type: 'A', rx: c_curr.radius, ry: c_curr.radius, rot: 0, laf: arc.largeArcFlag, sf: arc.sweepFlag, x: arcEndPt.x, y: arcEndPt.y });
+                 }
+                 pathPoints.push({ type: 'L', x: lineEndPt.x, y: lineEndPt.y });
+
+                 currentArcStartPt = lineEndPt;
+             }
+
+             let d_str = "";
+             pathPoints.forEach(p => {
+                 if (p.type === 'M') d_str += `M ${p.x.toFixed(3)} ${p.y.toFixed(3)} `;
+                 else if (p.type === 'L') d_str += `L ${p.x.toFixed(3)} ${p.y.toFixed(3)} `;
+                 else if (p.type === 'A') d_str += `A ${p.rx.toFixed(3)} ${p.ry.toFixed(3)} ${p.rot} ${p.laf} ${p.sf} ${p.x.toFixed(3)} ${p.y.toFixed(3)} `;
+             });
+             d_str += "Z";
+             return d_str;
+        }
+
+        function getCustomShapePathData(allCircles, groupId) {
+            let rules;
+            // Groups 1, 2, and 4 (IDs 0, 1, 3) use the special path
+            if (groupId === 0 || groupId === 1 || groupId === 3) {
+                rules = [
+                    { tangent: 'P1', sweep: 1 }, // C0->C1 is P1, arc on C1 is CW
+                    { tangent: 'X1', sweep: 1 }, // C1->C2 is X1, arc on C2 is CCW
+                    { tangent: 'X2', sweep: 0 }, // C2->C3 is X2, arc on C3 is CW
+                    { tangent: 'P1', sweep: 1 }, // C3->C4 is P1, arc on C4 is CW
+                    { tangent: 'X1', sweep: 1 }, // C4->C5 is X1, arc on C5 is CCW
+                    { tangent: 'X2', sweep: 0 }  // C5->C0 is X2, arc on C0 is CW
+                ];
+            } 
+            // Group 3 (ID 2)
+            else if (groupId === 2) {
+                 rules = [
+                    { tangent: 'X1', sweep: 1 }, // C0 -> C1
+                    { tangent: 'X2', sweep: 0 }, // C1 -> C2
+                    { tangent: 'X1', sweep: 1 }, // C2 -> C3
+                    { tangent: 'X2', sweep: 0 }, // C3 -> C4
+                    { tangent: 'X1', sweep: 1 }, // C4 -> C5
+                    { tangent: 'X2', sweep: 0 }, // C5 -> C0
+                 ];
+            }
+            // Group 5 (ID 4)
+            else if (groupId === 4) {
+                  rules = [ 
+                    { tangent: 'P1', sweep: 1 }, // C0->C1
+                    { tangent: 'X1', sweep: 1 }, // C1->C2
+                    { tangent: 'X2', sweep: 0 }, // C2->C3
+                    { tangent: 'X1', sweep: 1 }, // C3->C4
+                    { tangent: 'X2', sweep: 0 }, // C4->C5
+                    { tangent: 'X1', sweep: 1 }, // C5->C6
+                    { tangent: 'X2', sweep: 0 }, // C6->C0
+                  ];
+            }
+            return getPathDataByRules(allCircles, rules);
+        }
+
+        // --- Rendering ---
+        function render() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.save();
+            ctx.translate(PADDING, PADDING);
+
+            circleGroups.forEach(group => {
+                const groupCanvasX = group.id * (CLIP_SIZE + GROUP_GAP);
+                const groupCanvasY = (canvas.height - CLIP_SIZE - 2 * PADDING) / 2;
+                
+                ctx.save();
+                ctx.translate(groupCanvasX, groupCanvasY);
+
+                // Always define the clipping path
+                ctx.beginPath();
+                ctx.rect(0, 0, CLIP_SIZE, CLIP_SIZE);
+
+                // Highlight active group if helpers are shown
+                if (globalShowCircles && group.id === activeGroupId) {
+                    ctx.lineWidth = 4;
+                    ctx.strokeStyle = '#4f46e5';
+                    ctx.stroke();
+                }
+
+                ctx.save();
+                ctx.clip();
+                
+                const virtualClipX = (VIRTUAL_WIDTH - CLIP_SIZE) / 2;
+                const virtualClipY = (1000 - CLIP_SIZE) / 2;
+                ctx.translate(-virtualClipX, -virtualClipY);
+
+                const pathData = getCustomShapePathData(group.circlesData, group.id);
+                if (pathData) {
+                    const path2D = new Path2D(pathData);
+                    ctx.fillStyle = 'rgba(237, 242, 247, 0.9)';
+                    ctx.fill(path2D);
+                }
+                ctx.restore();
+                ctx.restore();
+            });
+
+            const activeGroup = circleGroups[activeGroupId];
+            if (activeGroup) {
+                const groupCanvasX = activeGroup.id * (CLIP_SIZE + GROUP_GAP);
+                const groupCanvasY = (canvas.height - CLIP_SIZE - 2 * PADDING) / 2;
+                
+                ctx.save();
+                ctx.translate(groupCanvasX, groupCanvasY);
+
+                const virtualClipX = (VIRTUAL_WIDTH - CLIP_SIZE) / 2;
+                const virtualClipY = (1000 - CLIP_SIZE) / 2;
+                ctx.translate(-virtualClipX, -virtualClipY);
+
+                if(globalShowCircles) {
+                    activeGroup.circlesData.forEach(circle => {
+                        ctx.beginPath();
+                        ctx.arc(circle.center.x, circle.center.y, Math.max(0, circle.radius), 0, Math.PI * 2);
+                        ctx.fillStyle = circle.fillColor;
+                        ctx.fill();
+                        ctx.fillStyle = '#e2e8f0';
+                        ctx.font = '14px Inter';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(`C${circle.id}`, circle.center.x, circle.center.y);
+                    });
+                }
+                
+                if (globalShowTangentLabels) {
+                    const drawTangentPointAndLine = (tangent, labelP1, labelP2, color) => {
+                         if (!tangent || !tangent.p1 || !tangent.p2) return;
+                         ctx.beginPath();
+                         ctx.moveTo(tangent.p1.x, tangent.p1.y);
+                         ctx.lineTo(tangent.p2.x, tangent.p2.y);
+                         ctx.strokeStyle = color;
+                         ctx.lineWidth = 1;
+                         ctx.stroke();
+                         ctx.fillStyle = color;
+                         ctx.beginPath(); ctx.arc(tangent.p1.x, tangent.p1.y, 3, 0, Math.PI * 2); ctx.fill();
+                         ctx.beginPath(); ctx.arc(tangent.p2.x, tangent.p2.y, 3, 0, Math.PI * 2); ctx.fill();
+                         ctx.font = '11px Inter';
+                         ctx.fillStyle = 'yellow';
+                         ctx.fillText(labelP1, tangent.p1.x + 5, tangent.p1.y - 5);
+                         ctx.fillText(labelP2, tangent.p2.x + 5, tangent.p2.y - 5);
+                    };
+
+                    const circles = activeGroup.circlesData;
+                    for (let i = 0; i < circles.length; i++) {
+                        const c_curr = circles[i];
+                        const c_next = circles[(i + 1) % circles.length];
+                        const c_id = c_curr.id;
+                        const n_id = c_next.id;
+
+                        const outerT = calculateOuterTangents(c_curr.center, c_curr.radius, c_next.center, c_next.radius);
+                        if (outerT.length >= 2) {
+                            const p1 = isLeft(outerT[0].p1, outerT[0].p2, c_curr.center) > 0 ? outerT[0] : outerT[1];
+                            const p2 = isLeft(outerT[0].p1, outerT[0].p2, c_curr.center) > 0 ? outerT[1] : outerT[0];
+                            drawTangentPointAndLine(p1, `P1(${c_id})`, `P1_dest(${n_id})`, 'rgba(0, 255, 255, 0.7)');
+                            drawTangentPointAndLine(p2, `P2(${c_id})`, `P2_dest(${n_id})`, 'rgba(255, 0, 255, 0.7)');
+                        }
+
+                        const innerT = calculateInnerTangents(c_curr.center, c_curr.radius, c_next.center, c_next.radius);
+                        if (innerT.length >= 2) {
+                            const x1 = isLeft(innerT[0].p1, innerT[0].p2, c_curr.center) > 0 ? innerT[0] : innerT[1];
+                            const x2 = isLeft(innerT[0].p1, innerT[0].p2, c_curr.center) > 0 ? innerT[1] : innerT[0];
+                             drawTangentPointAndLine(x1, `X1(${c_id})`, `X1_dest(${n_id})`, 'rgba(0, 255, 0, 0.7)');
+                             drawTangentPointAndLine(x2, `X2(${c_id})`, `X2_dest(${n_id})`, 'rgba(255, 165, 0, 0.7)');
+                        }
+                    }
+                }
+                
+                ctx.restore();
+            }
+
+            ctx.restore();
+            globalRenderId = requestAnimationFrame(render);
+        }
+
+        // --- Event Handling ---
+        function getMouseToVirtualPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const canvasContainer = document.getElementById('canvasContainer');
+            const mouseX = e.clientX - rect.left + canvasContainer.scrollLeft - PADDING;
+            const mouseY = e.clientY - rect.top - PADDING;
+            
+            const group = circleGroups[activeGroupId];
+            if (!group) return { group: null, pos: null };
+            
+            const groupCanvasX = group.id * (CLIP_SIZE + GROUP_GAP);
+            const groupCanvasY = (canvas.height - CLIP_SIZE - 2 * PADDING) / 2;
+
+            const localCanvasX = mouseX - groupCanvasX;
+            const localCanvasY = mouseY - groupCanvasY;
+
+            const virtualClipX = (VIRTUAL_WIDTH - CLIP_SIZE) / 2;
+            const virtualClipY = (1000 - CLIP_SIZE) / 2;
+
+            const virtualX = localCanvasX + virtualClipX;
+            const virtualY = localCanvasY + virtualClipY;
+            
+            return { group, pos: point(virtualX, virtualY) };
+        }
+
+        canvas.addEventListener('mousedown', (e) => {
+            const { group, pos } = getMouseToVirtualPos(e);
+            if (!group || isPlaying || group.id !== activeGroupId) return;
+                
+            group.activeItem = null;
+            for (let i = group.circlesData.length - 1; i >= 0; i--) {
+                const circle = group.circlesData[i];
+                if (circle.radius > 1e-6 && distance(pos, circle.center) <= circle.radius) {
+                    group.activeItem = circle;
+                    group.dragOffset = subtract(pos, circle.center);
+                    group.lastFocusedRadiusControlIndex = circle.id;
+                    return;
+                }
+            }
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            const group = circleGroups[activeGroupId];
+            if (!group || !group.activeItem || isPlaying) return;
+            
+            const { pos } = getMouseToVirtualPos(e);
+            if (pos) {
+                 group.activeItem.center = subtract(pos, group.dragOffset);
+            }
+        });
+
+        canvas.addEventListener('mouseup', () => { if (circleGroups[activeGroupId]) circleGroups[activeGroupId].activeItem = null; });
+        canvas.addEventListener('mouseleave', () => { if (circleGroups[activeGroupId]) circleGroups[activeGroupId].activeItem = null; });
+        
+        document.addEventListener('keydown', function(event) {
+            const isTyping = document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT';
+            if (!isTyping && event.key >= '1' && event.key <= String(NUM_GROUPS)) {
+                if(isPlaying) return;
+                const newGroupId = parseInt(event.key, 10) - 1;
+                if (activeGroupId !== newGroupId) {
+                    populateControlsForGroup(newGroupId);
+                    event.preventDefault();
+                }
+                return;
+            }
+            
+            const group = circleGroups[activeGroupId];
+            if (!group || isPlaying || isTyping) return;
+            let targetCircleIndex = group.lastFocusedRadiusControlIndex;
+            if (group.circlesData[targetCircleIndex]) {
+                let currentRadius = group.circlesData[targetCircleIndex].radius;
+                let step = event.shiftKey ? 10 : 1;
+                if (event.key === 'ArrowUp') currentRadius = Math.min(800, currentRadius + step);
+                else if (event.key === 'ArrowDown') currentRadius = Math.max(0, currentRadius - step);
+                else return;
+                event.preventDefault();
+                group.circlesData[targetCircleIndex].radius = currentRadius;
+                document.getElementById('radius_slider_' + targetCircleIndex).value = currentRadius;
+                document.getElementById('radius_num_' + targetCircleIndex).value = currentRadius.toFixed(0);
+            }
+        });
+
+        // --- UI & Action Listeners ---
+        function showToast(message, isError = false) {
+            const toast = document.createElement('div');
+            toast.textContent = message;
+            toast.className = `fixed top-5 left-1/2 -translate-x-1/2 text-white font-semibold py-2 px-5 rounded-lg shadow-xl z-50 transition-all duration-300 ${isError ? 'bg-red-500' : 'bg-green-500'}`;
+            document.body.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translate(-50%, -20px)';
+                setTimeout(() => { if (document.body.contains(toast)) document.body.removeChild(toast); }, 300);
+            }, 3000);
+        }
+
+        document.getElementById('showCirclesToggle').addEventListener('change', (e) => globalShowCircles = e.target.checked);
+        document.getElementById('showTangentsToggle').addEventListener('change', (e) => globalShowTangentLabels = e.target.checked);
+
+        document.getElementById('saveSceneButton').addEventListener('click', () => {
+            const sceneData = {
+                circleGroups: circleGroups,
+                presets: presets
+            };
+            const blob = new Blob([JSON.stringify(sceneData, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+            a.download = `scene_config.json`; a.click();
+            URL.revokeObjectURL(a.href);
+            showToast(`Scene configuration saved.`);
+        });
+        
+        const loadSceneButton = document.getElementById('loadSceneButton');
+        const loadSceneInput = document.getElementById('loadSceneInput');
+        loadSceneButton.addEventListener('click', () => loadSceneInput.click());
+        loadSceneInput.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const sceneData = JSON.parse(e.target.result);
+                    if(!sceneData.circleGroups || !sceneData.presets) throw new Error("Invalid scene file format.");
+
+                    circleGroups = sceneData.circleGroups;
+                    presets = sceneData.presets;
+                    
+                    // Ensure activeGroupId is valid
+                    if(activeGroupId >= circleGroups.length) activeGroupId = 0;
+                    
+                    populateControlsForGroup(activeGroupId); // Refresh controls
+                    populatePresetButtons();
+                    showToast("Scene loaded successfully.");
+                } catch (error) {
+                    showToast(`Error loading scene: ${error.message}`, true);
+                } finally {
+                    loadSceneInput.value = ''; // Reset input
+                }
+            };
+            reader.readAsText(file);
+        });
+        
+        document.getElementById('saveActiveGroupCsvButton').addEventListener('click', () => {
+            const group = circleGroups[activeGroupId];
+            let csvContent = `Group ID,Circle ID,Center X,Center Y,Radius\n`;
+            group.circlesData.forEach(circle => {
+                csvContent += `${group.id},${circle.id},${circle.center.x.toFixed(3)},${circle.center.y.toFixed(3)},${circle.radius.toFixed(3)}\n`;
+            });
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+            a.download = `group_${group.id+1}_config.csv`; a.click();
+            URL.revokeObjectURL(a.href);
+            showToast(`Config for Group ${group.id + 1} saved.`);
+        });
+
+        document.getElementById('downloadSvgButton').addEventListener('click', () => {
+            const svgWidth = (NUM_GROUPS * CLIP_SIZE) + ((NUM_GROUPS - 1) * GROUP_GAP);
+            const svgHeight = CLIP_SIZE;
+            const virtualClipX = (VIRTUAL_WIDTH - CLIP_SIZE) / 2;
+            const virtualClipY = (1000 - CLIP_SIZE) / 2;
+            let paths = '';
+            circleGroups.forEach(group => {
+                const groupX = group.id * (CLIP_SIZE + GROUP_GAP);
+                const pathData = getCustomShapePathData(group.circlesData, group.id);
+                if (pathData) {
+                    paths += `<g transform="translate(${groupX}, 0)" clip-path="url(#group-clip-${group.id})">\n    <path d="${pathData}" fill="black" stroke="none" transform="translate(${-virtualClipX}, ${-virtualClipY})"/>\n  </g>\n`;
+                }
+            });
+            let clipPaths = '';
+             circleGroups.forEach(group => {
+                clipPaths += `<clipPath id="group-clip-${group.id}">\n      <rect width="${CLIP_SIZE}" height="${CLIP_SIZE}" />\n    </clipPath>\n`
+             });
+            const svgContent = `<svg xmlns="http://www.w3.org/2000/svg" width="${svgWidth}" height="${svgHeight}" viewBox="0 0 ${svgWidth} ${svgHeight}"><defs>${clipPaths}</defs>${paths}</svg>`;
+            const blob = new Blob([svgContent], {type:'image/svg+xml;charset=utf-8'});
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+            a.download = `all_groups_paths.svg`; a.click();
+            URL.revokeObjectURL(a.href);
+            showToast(`SVG for all groups downloaded.`);
+        });
+
+        const presetStatusEl = document.getElementById('presetStatus');
+        document.getElementById('presetControls').addEventListener('click', (e) => {
+            if (e.target.matches('.preset-save')) {
+                const presetIndex = parseInt(e.target.dataset.presetIndex);
+                presets[presetIndex] = JSON.parse(JSON.stringify(circleGroups));
+                presetStatusEl.textContent = `Saved: Preset ${presetIndex + 1}`;
+                setTimeout(() => presetStatusEl.textContent = '', 2000);
+            } else if (e.target.matches('.preset-load')) {
+                const presetIndex = parseInt(e.target.dataset.presetIndex);
+                if (presets[presetIndex]) {
+                    circleGroups = JSON.parse(JSON.stringify(presets[presetIndex]));
+                    populateControlsForGroup(activeGroupId);
+                    presetStatusEl.textContent = `Loaded: Preset ${presetIndex + 1}`;
+                    setTimeout(() => presetStatusEl.textContent = '', 2000);
+                } else { showToast(`Preset ${presetIndex + 1} is empty.`, true); }
+            }
+        });
+        
+        // --- Playback & Recording Logic ---
+        const playButton = document.getElementById('playPresetsButton');
+        const stopButton = document.getElementById('stopPresetsButton');
+        const recordButton = document.getElementById('recordAnimationButton');
+        
+        function setPlaybackControlsState(playing, recording = false) {
+            isPlaying = playing;
+            isRecording = recording;
+            playButton.disabled = playing || recording;
+            recordButton.disabled = playing || recording;
+            stopButton.disabled = !playing && !recording;
+            document.querySelectorAll('#radiusControls input, #presetControls button, #csvButtonContainer button, #downloadSvgButton, #playbackDelay, #playbackPause, #tweeningFunction, #showCirclesToggle').forEach(el => el.disabled = (playing || recording));
+        }
+
+        recordButton.addEventListener('click', () => {
+            if (isPlaying || isRecording) return;
+            const validPresets = presets.map((p, i) => p ? i : -1).filter(i => i !== -1);
+            if (validPresets.length < 2) {
+                showToast("Need at least 2 saved presets to record.", true);
+                return;
+            }
+
+            const startIdx = validPresets[0];
+            recordingStartIndex = startIdx; // Set the global marker
+
+            animationFrames = [];
+            totalAnimationTime = 0;
+            
+            // Set initial state for recording
+            circleGroups = JSON.parse(JSON.stringify(presets[startIdx]));
+            populateControlsForGroup(activeGroupId);
+            playbackSourceState = JSON.parse(JSON.stringify(circleGroups));
+            currentPlaybackPresetIndex = startIdx;
+            
+            setPlaybackControlsState(true, true);
+            showToast("Recording started...");
+            
+            // Start the process
+            advanceToNextPreset();
+        });
+        
+        playButton.addEventListener('click', () => {
+            if (isPlaying || isRecording) return; 
+            if (presets.filter(p => p).length < 2) { 
+                showToast("Need at least 2 saved presets to play.", true); 
+                return; 
+            }
+            recordingStartIndex = -1; 
+            playbackSourceState = JSON.parse(JSON.stringify(circleGroups));
+            currentPlaybackPresetIndex = -1;
+            
+            setPlaybackControlsState(true, false);
+            showToast(`Scene playback started.`);
+            advanceToNextPreset();
+        });
+
+
+        stopButton.addEventListener('click', () => {
+            const wasRecording = isRecording;
+            if (!isPlaying && !isRecording) return;
+            if (playbackAnimationId) cancelAnimationFrame(playbackAnimationId);
+            playbackAnimationId = null; 
+            setPlaybackControlsState(false);
+
+            if (wasRecording) {
+                 showToast("Processing animation...");
+                 generateAnimatedSVG();
+            } else {
+                 showToast(`Scene playback stopped.`);
+            }
+        });
+
+        function advanceToNextPreset() {
+            if (!isPlaying) return;
+            let foundNext = false; let searchIndex = (currentPlaybackPresetIndex + 1) % presets.length;
+            const initialSearchIndex = searchIndex;
+            do {
+                if (presets[searchIndex]) {
+                    currentPlaybackPresetIndex = searchIndex;
+                    playbackTargetState = JSON.parse(JSON.stringify(presets[currentPlaybackPresetIndex]));
+                    foundNext = true; break;
+                }
+                searchIndex = (searchIndex + 1) % presets.length;
+            } while (searchIndex !== initialSearchIndex && searchIndex !== (initialSearchIndex + presets.length -1) % presets.length);
+
+            if (!foundNext) { 
+                // Loop back to first preset for recording completion check
+                if(isRecording){
+                     currentPlaybackPresetIndex = recordingStartIndex;
+                     playbackTargetState = JSON.parse(JSON.stringify(presets[currentPlaybackPresetIndex]));
+                } else {
+                    stopButton.click(); return;
+                }
+            }
+            
+            playbackTransitionStartTime = performance.now();
+            playbackSourceState = JSON.parse(JSON.stringify(circleGroups));
+            playbackAnimationId = requestAnimationFrame(animatePresetTransition);
+        }
+
+        function animatePresetTransition(currentTime) {
+            if (!isPlaying) return;
+            const duration = parseFloat(document.getElementById('playbackDelay').value) || 1000;
+            const pause = parseFloat(document.getElementById('playbackPause').value) || 500;
+            const elapsedTime = currentTime - playbackTransitionStartTime;
+            const t = Math.min(elapsedTime / duration, 1);
+            const easedT = tweeningFunctions[document.getElementById('tweeningFunction').value](t);
+            
+            const currentFramePaths = [];
+            for(let g = 0; g < circleGroups.length; g++){
+                const group = circleGroups[g];
+                 group.circlesData.forEach((circle, i) => {
+                    if(!playbackSourceState[g] || !playbackTargetState[g] || !playbackSourceState[g].circlesData[i] || !playbackTargetState[g].circlesData[i]) return;
+                    const s = playbackSourceState[g].circlesData[i];
+                    const e = playbackTargetState[g].circlesData[i];
+                    circle.center.x = lerp(s.center.x, e.center.x, easedT);
+                    circle.center.y = lerp(s.center.y, e.center.y, easedT);
+                    circle.radius = lerp(s.radius, e.radius, easedT);
+                    if (group.id === activeGroupId) {
+                       document.getElementById(`radius_slider_${i}`).value = circle.radius;
+                       document.getElementById(`radius_num_${i}`).value = circle.radius.toFixed(0);
+                    }
+                });
+                if(isRecording){
+                    currentFramePaths.push(getCustomShapePathData(group.circlesData, group.id));
+                }
+            }
+
+            if(isRecording){
+                const timestamp = totalAnimationTime + elapsedTime;
+                animationFrames.push({ timestamp, paths: currentFramePaths });
+            }
+
+            if (t >= 1) {
+                 if (isRecording && currentPlaybackPresetIndex === recordingStartIndex) {
+                    stopButton.click();
+                    return;
+                }
+                totalAnimationTime += duration + pause;
+                setTimeout(advanceToNextPreset, pause);
+            } else {
+                playbackAnimationId = requestAnimationFrame(animatePresetTransition);
+            }
+        }
+        
+        function generateAnimatedSVG(){
+            if(animationFrames.length === 0) {
+                showToast("No frames recorded.", true);
+                return;
+            }
+             const svgWidth = (NUM_GROUPS * CLIP_SIZE) + ((NUM_GROUPS - 1) * GROUP_GAP);
+             const svgHeight = CLIP_SIZE;
+             const virtualClipX = (VIRTUAL_WIDTH - CLIP_SIZE) / 2;
+             const virtualClipY = (1000 - CLIP_SIZE) / 2;
+             
+             let paths = '';
+             let clipPaths = '';
+
+             for(let i=0; i<NUM_GROUPS; i++){
+                const groupX = i * (CLIP_SIZE + GROUP_GAP);
+                const firstPathData = animationFrames[0].paths[i] || getCustomShapePathData(circleGroups[i].circlesData, i);
+                const pathValues = animationFrames.map(frame => frame.paths[i] || firstPathData).join(';');
+                
+                paths += `<g transform="translate(${groupX}, 0)" clip-path="url(#group-clip-${i})">
+        <path d="${firstPathData}" fill="black" stroke="none" transform="translate(${-virtualClipX}, ${-virtualClipY})">
+            <animate attributeName="d" dur="${totalAnimationTime / 1000}s" values="${pathValues}" repeatCount="indefinite" />
+        </path>
+    </g>\n`;
+                 clipPaths += `<clipPath id="group-clip-${i}"><rect width="${CLIP_SIZE}" height="${CLIP_SIZE}" /></clipPath>\n`;
+             }
+
+             const svgContent = `<svg xmlns="http://www.w3.org/2000/svg" width="${svgWidth}" height="${svgHeight}" viewBox="0 0 ${svgWidth} ${svgHeight}">
+    <defs>${clipPaths}</defs>
+    ${paths}
+</svg>`;
+             const blob = new Blob([svgContent], {type:'image/svg+xml;charset=utf-8'});
+             const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+             a.download = `animated_scene.svg`; a.click();
+             URL.revokeObjectURL(a.href);
+             showToast(`Animated SVG downloaded.`);
+        }
+
+        // --- Initial Setup ---
+        function init() {
+            canvas.width = (NUM_GROUPS * CLIP_SIZE) + ((NUM_GROUPS - 1) * GROUP_GAP) + (2 * PADDING);
+            canvas.height = CLIP_SIZE + (2 * PADDING);
+            for (let i = 0; i < NUM_GROUPS; i++) {
+                circleGroups.push(createCircleGroup(i));
+            }
+            populateControlsForGroup(0);
+            populatePresetButtons();
+            render();
+        }
+
+        init();
+    </script>
+</body>
+</html>
