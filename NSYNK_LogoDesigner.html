@@ -71,8 +71,12 @@
                     <button id="saveSceneButton" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Save Scene (JSON)</button>
                     <button id="loadSceneButton" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Load Scene (JSON)</button>
                 </div>
-                <button id="saveActiveGroupCsvButton" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300 mt-2">Save Active Group (CSV)</button>
+                <div class="grid grid-cols-2 gap-2 mt-2">
+                    <button id="saveActiveGroupCsvButton" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Save State</button>
+                    <button id="loadActiveGroupButton" class="w-full bg-cyan-600 hover:bg-cyan-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Load State</button>
+                </div>
                 <input type="file" id="loadSceneInput" class="hidden" accept=".json">
+                <input type="file" id="loadActiveGroupInput" class="hidden" accept=".json">
             </div>
             <div id="presetControls" class="controls-group bg-gray-900 p-4 rounded-lg">
                  <h3 class="text-lg font-semibold mb-3 border-b border-gray-700 pb-2">Scene Presets</h3>
@@ -120,9 +124,21 @@
                      <button id="recordAnimationButton" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-2 px-4 rounded-lg transition duration-300 mt-2">Record Animation (SVG)</button>
                 </div>
             </div>
+            <div id="referenceContainer" class="controls-group bg-gray-900 p-4 rounded-lg">
+                <h3 class="text-lg font-semibold mb-3 border-b border-gray-700 pb-2">Reference Background</h3>
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="loadSvgReferenceButton" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Load SVG Reference</button>
+                    <button id="clearSvgReferenceButton" class="w-full bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Clear Reference</button>
+                </div>
+                <div class="mt-2">
+                    <label for="referenceOpacity" class="text-sm font-medium block mb-1">Reference Opacity:</label>
+                    <input type="range" id="referenceOpacity" value="0.3" min="0" max="1" step="0.1" class="w-full">
+                </div>
+                <input type="file" id="loadSvgReferenceInput" class="hidden" accept=".svg">
+            </div>
             <div id="downloadButtonContainer" class="controls-group bg-gray-900 p-4 rounded-lg">
                 <h3 class="text-lg font-semibold mb-3 border-b border-gray-700 pb-2">Download</h3>
-                <button id="downloadSvgButton" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Download Scene (SVG)</button>
+                <button id="downloadSvgButton" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Download Shape</button>
             </div>
         </div>
     </div>
@@ -156,6 +172,12 @@
         let recordingStartIndex = -1;
         let playbackTransitionStartTime = 0;
         let totalAnimationTime = 0;
+        
+        // Reference background state
+        let referenceSvgData = null;
+        let referenceOpacity = 0.3;
+        let referenceSvgImage = null;
+        let referenceSvgBounds = null;
 
         // --- Utility Functions ---
         function point(x, y) { return { x, y }; }
@@ -166,6 +188,35 @@
         // --- Easing Functions ---
         const tweeningFunctions={linear:t=>t,easeInSine:t=>1-Math.cos(t*Math.PI/2),easeOutSine:t=>Math.sin(t*Math.PI/2),easeInOutSine:t=>-(Math.cos(Math.PI*t)-1)/2,easeInQuad:t=>t*t,easeOutQuad:t=>1-(1-t)*(1-t),easeInOutQuad:t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2,easeInCubic:t=>t*t*t,easeOutCubic:t=>1-Math.pow(1-t,3),easeInOutCubic:t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,easeInQuart:t=>t*t*t*t,easeOutQuart:t=>1-Math.pow(1-t,4),easeInOutQuart:t=>t<.5?8*t*t*t*t:1-Math.pow(-2*t+2,4)/2,easeInQuint:t=>t*t*t*t*t,easeOutQuint:t=>1-Math.pow(1-t,5),easeInOutQuint:t=>t<.5?16*t*t*t*t*t:1-Math.pow(-2*t+2,5)/2,easeInExpo:t=>t===0?0:Math.pow(2,10*t-10),easeOutExpo:t=>t===1?1:1-Math.pow(2,-10*t),easeInOutExpo:t=>t===0?0:t===1?1:t<.5?Math.pow(2,20*t-10)/2:(2-Math.pow(2,-20*t+10))/2,easeInCirc:t=>1-Math.sqrt(1-Math.pow(t,2)),easeOutCirc:t=>Math.sqrt(1-Math.pow(t-1,2)),easeInOutCirc:t=>t<.5?(1-Math.sqrt(1-Math.pow(2*t,2)))/2:(Math.sqrt(1-Math.pow(-2*t+2,2))+1)/2,easeInBack:t=>{const c1=1.70158;const c3=c1+1;return c3*t*t*t-c1*t*t;},easeOutBack:t=>{const c1=1.70158;const c3=c1+1;return 1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2);},easeInOutBack:t=>{const c1=1.70158;const c2=c1*1.525;return t<.5?Math.pow(2*t,2)*((c2+1)*2*t-c2)/2:(Math.pow(2*t-2,2)*((c2+1)*(t*2-2)+c2)+2)/2}};
         function lerp(start, end, t) { return start * (1 - t) + end * t; }
+        
+        // Parse SVG to get its bounding box
+        function parseSvgBounds(svgContent) {
+            const parser = new DOMParser();
+            const svgDoc = parser.parseFromString(svgContent, 'image/svg+xml');
+            const svgElement = svgDoc.documentElement;
+            
+            if (svgElement.tagName !== 'svg') {
+                throw new Error('Invalid SVG content');
+            }
+            
+            let width, height, x = 0, y = 0;
+            
+            // Try to get viewBox first
+            const viewBox = svgElement.getAttribute('viewBox');
+            if (viewBox) {
+                const [vx, vy, vw, vh] = viewBox.split(/\s+|,/).map(Number);
+                x = vx;
+                y = vy;
+                width = vw;
+                height = vh;
+            } else {
+                // Fall back to width/height attributes
+                width = parseFloat(svgElement.getAttribute('width') || '100');
+                height = parseFloat(svgElement.getAttribute('height') || '100');
+            }
+            
+            return { x, y, width, height };
+        }
 
         // --- Data Structure Creation ---
         function createCircle(center, radius, id) {
@@ -351,6 +402,31 @@
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             ctx.save();
             ctx.translate(PADDING, PADDING);
+            
+            // Render reference SVG background behind all groups
+            if (referenceSvgImage && referenceSvgBounds) {
+                ctx.save();
+                ctx.globalAlpha = referenceOpacity;
+                
+                // Calculate the total area covered by all five groups
+                const totalGroupsWidth = (NUM_GROUPS * CLIP_SIZE) + ((NUM_GROUPS - 1) * GROUP_GAP);
+                const totalGroupsHeight = CLIP_SIZE;
+                
+                // Scale the reference to fit across all groups
+                const scaleX = totalGroupsWidth / referenceSvgBounds.width;
+                const scaleY = totalGroupsHeight / referenceSvgBounds.height;
+                const scale = Math.min(scaleX, scaleY);
+                
+                const scaledWidth = referenceSvgBounds.width * scale;
+                const scaledHeight = referenceSvgBounds.height * scale;
+                
+                // Center the reference within the total groups area
+                const offsetX = (totalGroupsWidth - scaledWidth) / 2;
+                const offsetY = (totalGroupsHeight - scaledHeight) / 2;
+                
+                ctx.drawImage(referenceSvgImage, offsetX, offsetY, scaledWidth, scaledHeight);
+                ctx.restore();
+            }
 
             circleGroups.forEach(group => {
                 const groupCanvasX = group.id * (CLIP_SIZE + GROUP_GAP);
@@ -604,16 +680,133 @@
         });
         
         document.getElementById('saveActiveGroupCsvButton').addEventListener('click', () => {
-            const group = circleGroups[activeGroupId];
-            let csvContent = `Group ID,Circle ID,Center X,Center Y,Radius\n`;
-            group.circlesData.forEach(circle => {
-                csvContent += `${group.id},${circle.id},${circle.center.x.toFixed(3)},${circle.center.y.toFixed(3)},${circle.radius.toFixed(3)}\n`;
-            });
-            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const stateData = {
+                circleGroups: circleGroups.map(group => ({
+                    id: group.id,
+                    circlesData: group.circlesData.map(circle => ({
+                        id: circle.id,
+                        center: {
+                            x: parseFloat(circle.center.x.toFixed(3)),
+                            y: parseFloat(circle.center.y.toFixed(3))
+                        },
+                        radius: parseFloat(circle.radius.toFixed(3)),
+                        fillColor: circle.fillColor
+                    })),
+                    activeItem: null,
+                    dragOffset: { x: 0, y: 0 },
+                    lastFocusedRadiusControlIndex: group.lastFocusedRadiusControlIndex
+                }))
+            };
+            const blob = new Blob([JSON.stringify(stateData, null, 2)], { type: 'application/json' });
             const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-            a.download = `group_${group.id+1}_config.csv`; a.click();
+            a.download = `all_groups_state.json`; a.click();
             URL.revokeObjectURL(a.href);
-            showToast(`Config for Group ${group.id + 1} saved.`);
+            showToast(`All groups state saved.`);
+        });
+        
+        // Load Active Group functionality
+        const loadActiveGroupButton = document.getElementById('loadActiveGroupButton');
+        const loadActiveGroupInput = document.getElementById('loadActiveGroupInput');
+        loadActiveGroupButton.addEventListener('click', () => loadActiveGroupInput.click());
+        loadActiveGroupInput.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const stateData = JSON.parse(e.target.result);
+                    if (!stateData.circleGroups || !Array.isArray(stateData.circleGroups)) {
+                        throw new Error("Invalid state file format. Expected 'circleGroups' array.");
+                    }
+                    
+                    // Update all groups with the loaded state
+                    stateData.circleGroups.forEach((loadedGroup, groupIndex) => {
+                        if (groupIndex < circleGroups.length && loadedGroup.circlesData) {
+                            const currentGroup = circleGroups[groupIndex];
+                            loadedGroup.circlesData.forEach((circleData, circleIndex) => {
+                                if (circleIndex < currentGroup.circlesData.length) {
+                                    currentGroup.circlesData[circleIndex].center.x = circleData.center.x;
+                                    currentGroup.circlesData[circleIndex].center.y = circleData.center.y;
+                                    currentGroup.circlesData[circleIndex].radius = circleData.radius;
+                                    if (circleData.fillColor) {
+                                        currentGroup.circlesData[circleIndex].fillColor = circleData.fillColor;
+                                    }
+                                }
+                            });
+                            if (loadedGroup.lastFocusedRadiusControlIndex !== undefined) {
+                                currentGroup.lastFocusedRadiusControlIndex = loadedGroup.lastFocusedRadiusControlIndex;
+                            }
+                        }
+                    });
+                    
+                    populateControlsForGroup(activeGroupId); // Refresh controls
+                    showToast(`All groups state loaded successfully.`);
+                } catch (error) {
+                    showToast(`Error loading state: ${error.message}`, true);
+                } finally {
+                    loadActiveGroupInput.value = ''; // Reset input
+                }
+            };
+            reader.readAsText(file);
+        });
+        
+        // SVG Reference functionality
+        const loadSvgReferenceButton = document.getElementById('loadSvgReferenceButton');
+        const loadSvgReferenceInput = document.getElementById('loadSvgReferenceInput');
+        const clearSvgReferenceButton = document.getElementById('clearSvgReferenceButton');
+        const referenceOpacitySlider = document.getElementById('referenceOpacity');
+        
+        loadSvgReferenceButton.addEventListener('click', () => loadSvgReferenceInput.click());
+        
+        loadSvgReferenceInput.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const svgContent = e.target.result;
+                    
+                    // Parse SVG bounds
+                    referenceSvgBounds = parseSvgBounds(svgContent);
+                    
+                    // Create image from SVG
+                    const blob = new Blob([svgContent], { type: 'image/svg+xml' });
+                    referenceSvgData = URL.createObjectURL(blob);
+                    
+                    referenceSvgImage = new Image();
+                    referenceSvgImage.onload = () => {
+                        showToast("Reference SVG loaded successfully.");
+                    };
+                    referenceSvgImage.onerror = () => {
+                        showToast("Error rendering SVG image.", true);
+                        referenceSvgImage = null;
+                        referenceSvgBounds = null;
+                    };
+                    referenceSvgImage.src = referenceSvgData;
+                    
+                } catch (error) {
+                    showToast(`Error loading SVG: ${error.message}`, true);
+                    referenceSvgImage = null;
+                    referenceSvgBounds = null;
+                } finally {
+                    loadSvgReferenceInput.value = ''; // Reset input
+                }
+            };
+            reader.readAsText(file);
+        });
+        
+        clearSvgReferenceButton.addEventListener('click', () => {
+            if (referenceSvgData) {
+                URL.revokeObjectURL(referenceSvgData);
+                referenceSvgData = null;
+                referenceSvgImage = null;
+                referenceSvgBounds = null;
+                showToast("Reference cleared.");
+            }
+        });
+        
+        referenceOpacitySlider.addEventListener('input', (e) => {
+            referenceOpacity = parseFloat(e.target.value);
         });
 
         document.getElementById('downloadSvgButton').addEventListener('click', () => {
@@ -670,7 +863,7 @@
             playButton.disabled = playing || recording;
             recordButton.disabled = playing || recording;
             stopButton.disabled = !playing && !recording;
-            document.querySelectorAll('#radiusControls input, #presetControls button, #csvButtonContainer button, #downloadSvgButton, #playbackDelay, #playbackPause, #tweeningFunction, #showCirclesToggle').forEach(el => el.disabled = (playing || recording));
+            document.querySelectorAll('#radiusControls input, #presetControls button, #csvButtonContainer button, #referenceContainer button, #downloadSvgButton, #playbackDelay, #playbackPause, #tweeningFunction, #showCirclesToggle').forEach(el => el.disabled = (playing || recording));
         }
 
         recordButton.addEventListener('click', () => {
