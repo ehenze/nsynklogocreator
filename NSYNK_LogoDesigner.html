@@ -7,55 +7,88 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
+        :root {
+            /* Dark theme (default) */
+            --bg-primary: #1a202c;
+            --bg-secondary: #2d3748;
+            --bg-tertiary: #4a5568;
+            --text-primary: #e2e8f0;
+            --text-secondary: #a0aec0;
+            --text-accent: #9f7aea;
+            --border-color: #4a5568;
+            --shape-fill: rgba(237, 242, 247, 0.9);
+            --circle-fill: rgba(0, 0, 0, 0.2);
+            --circle-text: #e2e8f0;
+            --active-border: #4f46e5;
+        }
+        
+        [data-theme="light"] {
+            /* Light theme */
+            --bg-primary: #f7fafc;
+            --bg-secondary: #edf2f7;
+            --bg-tertiary: #e2e8f0;
+            --text-primary: #2d3748;
+            --text-secondary: #4a5568;
+            --text-accent: #6b46c1;
+            --border-color: #cbd5e0;
+            --shape-fill: rgba(45, 55, 72, 0.9);
+            --circle-fill: rgba(255, 255, 255, 0.8);
+            --circle-text: #2d3748;
+            --active-border: #4f46e5;
+        }
+        
         body {
             font-family: 'Inter', sans-serif;
             overflow-x: hidden;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            transition: background-color 0.3s ease, color 0.3s ease;
         }
         /* Custom styles for range inputs */
-        input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 8px; background: #4a5568; border-radius: 9999px; outline: none; opacity: 0.7; transition: opacity .2s; }
+        input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 8px; background: var(--bg-tertiary); border-radius: 9999px; outline: none; opacity: 0.7; transition: opacity .2s; }
         input[type="range"]:hover { opacity: 1; }
-        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; background: #a0aec0; cursor: pointer; border-radius: 50%; border: 2px solid #2d3748; }
-        input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; background: #a0aec0; cursor: pointer; border-radius: 50%; border: 2px solid #2d3748; }
+        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; background: var(--text-secondary); cursor: pointer; border-radius: 50%; border: 2px solid var(--bg-secondary); }
+        input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; background: var(--text-secondary); cursor: pointer; border-radius: 50%; border: 2px solid var(--bg-secondary); }
         /* Custom scrollbar for controls container */
         #allControlsContainer::-webkit-scrollbar { width: 8px; }
-        #allControlsContainer::-webkit-scrollbar-track { background: #2d3748; border-radius: 10px; }
-        #allControlsContainer::-webkit-scrollbar-thumb { background: #718096; border-radius: 10px; }
-        #allControlsContainer::-webkit-scrollbar-thumb:hover { background: #a0aec0; }
+        #allControlsContainer::-webkit-scrollbar-track { background: var(--bg-secondary); border-radius: 10px; }
+        #allControlsContainer::-webkit-scrollbar-thumb { background: var(--bg-tertiary); border-radius: 10px; }
+        #allControlsContainer::-webkit-scrollbar-thumb:hover { background: var(--text-secondary); }
         #canvasContainer {
              overflow-x: auto;
-             scrollbar-color: #718096 #2d3748;
+             scrollbar-color: var(--bg-tertiary) var(--bg-secondary);
              scrollbar-width: thin;
         }
          #canvasContainer::-webkit-scrollbar {
             height: 12px;
         }
         #canvasContainer::-webkit-scrollbar-track {
-            background: #2d3748;
+            background: var(--bg-secondary);
         }
         #canvasContainer::-webkit-scrollbar-thumb {
-            background-color: #718096;
+            background-color: var(--bg-tertiary);
             border-radius: 10px;
-            border: 3px solid #2d3748;
+            border: 3px solid var(--bg-secondary);
         }
     </style>
 </head>
-<body class="bg-gray-900 text-gray-200">
+<body>
 
     <div id="mainContainer" class="flex flex-col lg:flex-row w-full min-h-screen gap-4 p-4">
         
         <!-- Canvas Area -->
-        <div id="canvasContainer" class="flex-grow flex items-center justify-start bg-gray-800 rounded-xl shadow-lg p-4">
+        <div id="canvasContainer" class="flex-grow flex items-center justify-start rounded-xl shadow-lg p-4" style="background-color: var(--bg-secondary);">
             <canvas id="myCanvas" class="rounded-lg shadow-inner"></canvas>
         </div>
 
         <!-- Controls Panel -->
-        <div id="allControlsContainer" class="w-full lg:w-[420px] lg:min-w-[420px] lg:max-h-[calc(100vh-2rem)] overflow-y-auto bg-gray-800 p-4 rounded-xl shadow-lg space-y-4">
-            <div class="text-center p-2 bg-gray-900 rounded-lg">
-                <h2 id="activeGroupTitle" class="text-xl font-bold text-indigo-400"></h2>
+        <div id="allControlsContainer" class="w-full lg:w-[420px] lg:min-w-[420px] lg:max-h-[calc(100vh-2rem)] overflow-y-auto p-4 rounded-xl shadow-lg space-y-4" style="background-color: var(--bg-secondary);">
+            <div class="text-center p-2 rounded-lg" style="background-color: var(--bg-primary);">
+                <h2 id="activeGroupTitle" class="text-xl font-bold" style="color: var(--text-accent);"></h2>
             </div>
-            <div id="radiusControls" class="controls-group bg-gray-900 p-4 rounded-lg"></div>
-            <div class="controls-group bg-gray-900 p-4 rounded-lg">
-                <h3 class="text-lg font-semibold mb-3 border-b border-gray-700 pb-2">Display Options</h3>
+            <div id="radiusControls" class="controls-group p-4 rounded-lg" style="background-color: var(--bg-primary);"></div>
+            <div class="controls-group p-4 rounded-lg" style="background-color: var(--bg-primary);">
+                <h3 class="text-lg font-semibold mb-3 border-b pb-2" style="border-color: var(--border-color);">Display Options</h3>
                 <div class="checkbox-item flex items-center">
                     <input type="checkbox" id="showCirclesToggle" checked class="h-5 w-5 bg-gray-700 border-gray-600 text-indigo-500 focus:ring-indigo-500 rounded">
                     <label for="showCirclesToggle" class="ml-3 text-sm font-medium">Show Helper Circles</label>
@@ -64,9 +97,13 @@
                     <input type="checkbox" id="showTangentsToggle" class="h-5 w-5 bg-gray-700 border-gray-600 text-indigo-500 focus:ring-indigo-500 rounded">
                     <label for="showTangentsToggle" class="ml-3 text-sm font-medium">Show Tangent Labels</label>
                 </div>
+                <div class="checkbox-item flex items-center mt-2">
+                    <input type="checkbox" id="darkModeToggle" checked class="h-5 w-5 bg-gray-700 border-gray-600 text-indigo-500 focus:ring-indigo-500 rounded">
+                    <label for="darkModeToggle" class="ml-3 text-sm font-medium">Dark Mode</label>
+                </div>
             </div>
-            <div id="csvButtonContainer" class="controls-group bg-gray-900 p-4 rounded-lg">
-                <h3 class="text-lg font-semibold mb-3 border-b border-gray-700 pb-2">Configuration</h3>
+            <div id="csvButtonContainer" class="controls-group p-4 rounded-lg" style="background-color: var(--bg-primary);">
+                <h3 class="text-lg font-semibold mb-3 border-b pb-2" style="border-color: var(--border-color);">Configuration</h3>
                 <div class="grid grid-cols-2 gap-2">
                     <button id="saveSceneButton" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Save Scene (JSON)</button>
                     <button id="loadSceneButton" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Load Scene (JSON)</button>
@@ -78,18 +115,18 @@
                 <input type="file" id="loadSceneInput" class="hidden" accept=".json">
                 <input type="file" id="loadActiveGroupInput" class="hidden" accept=".json">
             </div>
-            <div id="presetControls" class="controls-group bg-gray-900 p-4 rounded-lg">
-                 <h3 class="text-lg font-semibold mb-3 border-b border-gray-700 pb-2">Scene Presets</h3>
-                 <div id="presetStatus" class="text-center text-sm text-gray-400 h-5 mb-2"></div>
+            <div id="presetControls" class="controls-group p-4 rounded-lg" style="background-color: var(--bg-primary);">
+                 <h3 class="text-lg font-semibold mb-3 border-b pb-2" style="border-color: var(--border-color);">Scene Presets</h3>
+                 <div id="presetStatus" class="text-center text-sm h-5 mb-2" style="color: var(--text-secondary);"></div>
                 <div class="preset-buttons grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
             </div>
-            <div id="playbackControls" class="controls-group bg-gray-900 p-4 rounded-lg">
-                <h3 class="text-lg font-semibold mb-3 border-b border-gray-700 pb-2">Scene Playback</h3>
+            <div id="playbackControls" class="controls-group p-4 rounded-lg" style="background-color: var(--bg-primary);">
+                <h3 class="text-lg font-semibold mb-3 border-b pb-2" style="border-color: var(--border-color);">Scene Playback</h3>
                 <div class="space-y-3">
-                    <div class="control-item flex items-center justify-between"><label for="playbackDelay" class="text-sm font-medium">Transition (ms):</label><input type="number" id="playbackDelay" value="1000" min="100" step="100" class="w-24 bg-gray-700 border border-gray-600 rounded-md p-1 text-right text-sm"></div>
-                     <div class="control-item flex items-center justify-between"><label for="playbackPause" class="text-sm font-medium">Pause (ms):</label><input type="number" id="playbackPause" value="500" min="0" step="100" class="w-24 bg-gray-700 border border-gray-600 rounded-md p-1 text-right text-sm"></div>
+                    <div class="control-item flex items-center justify-between"><label for="playbackDelay" class="text-sm font-medium">Transition (ms):</label><input type="number" id="playbackDelay" value="1000" min="100" step="100" class="w-24 rounded-md p-1 text-right text-sm" style="background-color: var(--bg-secondary); border: 1px solid var(--border-color); color: var(--text-primary);"></div>
+                     <div class="control-item flex items-center justify-between"><label for="playbackPause" class="text-sm font-medium">Pause (ms):</label><input type="number" id="playbackPause" value="500" min="0" step="100" class="w-24 rounded-md p-1 text-right text-sm" style="background-color: var(--bg-secondary); border: 1px solid var(--border-color); color: var(--text-primary);"></div>
                     <div class="control-item flex items-center justify-between"><label for="tweeningFunction" class="text-sm font-medium">Tweening:</label>
-                        <select id="tweeningFunction" class="w-auto flex-grow bg-gray-700 border border-gray-600 rounded-md p-1.5 text-sm">
+                        <select id="tweeningFunction" class="w-auto flex-grow rounded-md p-1.5 text-sm" style="background-color: var(--bg-secondary); border: 1px solid var(--border-color); color: var(--text-primary);">
                              <option value="linear">Linear</option>
                              <option value="easeInSine">Ease-In Sine</option>
                              <option value="easeOutSine">Ease-Out Sine</option>
@@ -124,8 +161,8 @@
                      <button id="recordAnimationButton" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-2 px-4 rounded-lg transition duration-300 mt-2">Record Animation (SVG)</button>
                 </div>
             </div>
-            <div id="referenceContainer" class="controls-group bg-gray-900 p-4 rounded-lg">
-                <h3 class="text-lg font-semibold mb-3 border-b border-gray-700 pb-2">Reference Background</h3>
+            <div id="referenceContainer" class="controls-group p-4 rounded-lg" style="background-color: var(--bg-primary);">
+                <h3 class="text-lg font-semibold mb-3 border-b pb-2" style="border-color: var(--border-color);">Reference Background</h3>
                 <div class="grid grid-cols-2 gap-2">
                     <button id="loadSvgReferenceButton" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Load SVG Reference</button>
                     <button id="clearSvgReferenceButton" class="w-full bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Clear Reference</button>
@@ -136,8 +173,8 @@
                 </div>
                 <input type="file" id="loadSvgReferenceInput" class="hidden" accept=".svg">
             </div>
-            <div id="downloadButtonContainer" class="controls-group bg-gray-900 p-4 rounded-lg">
-                <h3 class="text-lg font-semibold mb-3 border-b border-gray-700 pb-2">Download</h3>
+            <div id="downloadButtonContainer" class="controls-group p-4 rounded-lg" style="background-color: var(--bg-primary);">
+                <h3 class="text-lg font-semibold mb-3 border-b pb-2" style="border-color: var(--border-color);">Download</h3>
                 <button id="downloadSvgButton" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Download Shape</button>
             </div>
         </div>
@@ -178,6 +215,13 @@
         let referenceOpacity = 0.3;
         let referenceSvgImage = null;
         let referenceSvgBounds = null;
+        
+        // Theme management
+        let isDarkMode = true;
+        
+        // Reference file tracking
+        let referenceFileName = null;
+        let referenceFileHandle = null;
 
         // --- Utility Functions ---
         function point(x, y) { return { x, y }; }
@@ -188,6 +232,44 @@
         // --- Easing Functions ---
         const tweeningFunctions={linear:t=>t,easeInSine:t=>1-Math.cos(t*Math.PI/2),easeOutSine:t=>Math.sin(t*Math.PI/2),easeInOutSine:t=>-(Math.cos(Math.PI*t)-1)/2,easeInQuad:t=>t*t,easeOutQuad:t=>1-(1-t)*(1-t),easeInOutQuad:t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2,easeInCubic:t=>t*t*t,easeOutCubic:t=>1-Math.pow(1-t,3),easeInOutCubic:t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,easeInQuart:t=>t*t*t*t,easeOutQuart:t=>1-Math.pow(1-t,4),easeInOutQuart:t=>t<.5?8*t*t*t*t:1-Math.pow(-2*t+2,4)/2,easeInQuint:t=>t*t*t*t*t,easeOutQuint:t=>1-Math.pow(1-t,5),easeInOutQuint:t=>t<.5?16*t*t*t*t*t:1-Math.pow(-2*t+2,5)/2,easeInExpo:t=>t===0?0:Math.pow(2,10*t-10),easeOutExpo:t=>t===1?1:1-Math.pow(2,-10*t),easeInOutExpo:t=>t===0?0:t===1?1:t<.5?Math.pow(2,20*t-10)/2:(2-Math.pow(2,-20*t+10))/2,easeInCirc:t=>1-Math.sqrt(1-Math.pow(t,2)),easeOutCirc:t=>Math.sqrt(1-Math.pow(t-1,2)),easeInOutCirc:t=>t<.5?(1-Math.sqrt(1-Math.pow(2*t,2)))/2:(Math.sqrt(1-Math.pow(-2*t+2,2))+1)/2,easeInBack:t=>{const c1=1.70158;const c3=c1+1;return c3*t*t*t-c1*t*t;},easeOutBack:t=>{const c1=1.70158;const c3=c1+1;return 1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2);},easeInOutBack:t=>{const c1=1.70158;const c2=c1*1.525;return t<.5?Math.pow(2*t,2)*((c2+1)*2*t-c2)/2:(Math.pow(2*t-2,2)*((c2+1)*(t*2-2)+c2)+2)/2}};
         function lerp(start, end, t) { return start * (1 - t) + end * t; }
+        
+        // Helper function to generate filename with reference prefix
+        function generateFileName(baseName, extension) {
+            if (referenceFileName) {
+                const refName = referenceFileName.replace(/\.[^/.]+$/, ''); // Remove extension
+                return `${refName}_${baseName}.${extension}`;
+            }
+            return `${baseName}.${extension}`;
+        }
+        
+        // Helper function to create download with optional directory handle
+        async function downloadFile(content, filename, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            
+            // Try to use File System Access API if available and we have a reference directory
+            if (window.showSaveFilePicker && referenceFileHandle) {
+                try {
+                    const directoryHandle = await referenceFileHandle.getParent?.();
+                    if (directoryHandle) {
+                        const fileHandle = await directoryHandle.getFileHandle(filename, { create: true });
+                        const writable = await fileHandle.createWritable();
+                        await writable.write(blob);
+                        await writable.close();
+                        return true; // Success
+                    }
+                } catch (error) {
+                    console.log('Could not save to reference directory, falling back to download:', error);
+                }
+            }
+            
+            // Fallback to regular download
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = filename;
+            a.click();
+            URL.revokeObjectURL(a.href);
+            return false; // Used fallback
+        }
         
         // Parse SVG to get its bounding box
         function parseSvgBounds(svgContent) {
@@ -220,7 +302,7 @@
 
         // --- Data Structure Creation ---
         function createCircle(center, radius, id) {
-            return { center: { ...center }, radius, fillColor: 'rgba(0, 0, 0, 0.2)', id };
+            return { center: { ...center }, radius, fillColor: getComputedStyle(document.documentElement).getPropertyValue('--circle-fill'), id };
         }
 
         function createCircleGroup(id) {
@@ -266,11 +348,11 @@
             activeGroupId = groupId;
             document.getElementById('activeGroupTitle').textContent = `Editing Group ${groupId + 1}`;
             const radiusControlsDiv = document.getElementById('radiusControls');
-            radiusControlsDiv.innerHTML = '<h3 class="text-lg font-semibold mb-4 border-b border-gray-700 pb-2">Circle Radii</h3>';
+            radiusControlsDiv.innerHTML = '<h3 class="text-lg font-semibold mb-4 border-b pb-2" style="border-color: var(--border-color);">Circle Radii</h3>';
             group.circlesData.forEach((circle, i) => {
                 const controlItemDiv = document.createElement('div');
                 controlItemDiv.className = 'control-item space-y-2 mb-4';
-                controlItemDiv.innerHTML = `<div class="flex justify-between items-center text-sm"><label for="radius_slider_${i}" class="font-medium">Circle ${i + 1} (C${i})</label><input type="number" id="radius_num_${i}" value="${circle.radius.toFixed(0)}" min="0" max="400" step="1" class="w-20 bg-gray-700 border border-gray-600 rounded-md p-1 text-right text-xs"></div><input type="range" id="radius_slider_${i}" value="${circle.radius}" min="0" max="400" step="1">`;
+                controlItemDiv.innerHTML = `<div class="flex justify-between items-center text-sm"><label for="radius_slider_${i}" class="font-medium">Circle ${i + 1} (C${i})</label><input type="number" id="radius_num_${i}" value="${circle.radius.toFixed(0)}" min="0" max="400" step="1" class="w-20 rounded-md p-1 text-right text-xs" style="background-color: var(--bg-secondary); border: 1px solid var(--border-color); color: var(--text-primary);"></div><input type="range" id="radius_slider_${i}" value="${circle.radius}" min="0" max="400" step="1">`;
                 radiusControlsDiv.appendChild(controlItemDiv);
                 const slider = controlItemDiv.querySelector(`#radius_slider_${i}`);
                 const numberInput = controlItemDiv.querySelector(`#radius_num_${i}`);
@@ -442,7 +524,7 @@
                 // Highlight active group if helpers are shown
                 if (globalShowCircles && group.id === activeGroupId) {
                     ctx.lineWidth = 4;
-                    ctx.strokeStyle = '#4f46e5';
+                    ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--active-border');
                     ctx.stroke();
                 }
 
@@ -456,7 +538,7 @@
                 const pathData = getCustomShapePathData(group.circlesData, group.id);
                 if (pathData) {
                     const path2D = new Path2D(pathData);
-                    ctx.fillStyle = 'rgba(237, 242, 247, 0.9)';
+                    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--shape-fill');
                     ctx.fill(path2D);
                 }
                 ctx.restore();
@@ -479,9 +561,9 @@
                     activeGroup.circlesData.forEach(circle => {
                         ctx.beginPath();
                         ctx.arc(circle.center.x, circle.center.y, Math.max(0, circle.radius), 0, Math.PI * 2);
-                        ctx.fillStyle = circle.fillColor;
+                        ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--circle-fill');
                         ctx.fill();
-                        ctx.fillStyle = '#e2e8f0';
+                        ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--circle-text');
                         ctx.font = '14px Inter';
                         ctx.textAlign = 'center';
                         ctx.textBaseline = 'middle';
@@ -636,6 +718,19 @@
 
         document.getElementById('showCirclesToggle').addEventListener('change', (e) => globalShowCircles = e.target.checked);
         document.getElementById('showTangentsToggle').addEventListener('change', (e) => globalShowTangentLabels = e.target.checked);
+        
+        // Theme toggle functionality
+        document.getElementById('darkModeToggle').addEventListener('change', (e) => {
+            isDarkMode = e.target.checked;
+            document.documentElement.setAttribute('data-theme', isDarkMode ? 'dark' : 'light');
+            
+            // Update existing circle fill colors
+            circleGroups.forEach(group => {
+                group.circlesData.forEach(circle => {
+                    circle.fillColor = getComputedStyle(document.documentElement).getPropertyValue('--circle-fill');
+                });
+            });
+        });
 
         document.getElementById('saveSceneButton').addEventListener('click', () => {
             const sceneData = {
@@ -679,7 +774,7 @@
             reader.readAsText(file);
         });
         
-        document.getElementById('saveActiveGroupCsvButton').addEventListener('click', () => {
+        document.getElementById('saveActiveGroupCsvButton').addEventListener('click', async () => {
             const stateData = {
                 circleGroups: circleGroups.map(group => ({
                     id: group.id,
@@ -697,11 +792,15 @@
                     lastFocusedRadiusControlIndex: group.lastFocusedRadiusControlIndex
                 }))
             };
-            const blob = new Blob([JSON.stringify(stateData, null, 2)], { type: 'application/json' });
-            const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-            a.download = `all_groups_state.json`; a.click();
-            URL.revokeObjectURL(a.href);
-            showToast(`All groups state saved.`);
+            
+            const filename = generateFileName('circlegroups', 'json');
+            const savedToDir = await downloadFile(JSON.stringify(stateData, null, 2), filename, 'application/json');
+            
+            if (savedToDir) {
+                showToast(`State saved as "${filename}" to reference directory.`);
+            } else {
+                showToast(`State saved as "${filename}".`);
+            }
         });
         
         // Load Active Group functionality
@@ -758,9 +857,23 @@
         
         loadSvgReferenceButton.addEventListener('click', () => loadSvgReferenceInput.click());
         
-        loadSvgReferenceInput.addEventListener('change', (event) => {
+        loadSvgReferenceInput.addEventListener('change', async (event) => {
             const file = event.target.files[0];
             if (!file) return;
+            
+            // Store reference file information
+            referenceFileName = file.name;
+            
+            // Try to get file handle for File System Access API
+            try {
+                if (window.showOpenFilePicker) {
+                    // Note: We can't get the handle from input, but we store the name
+                    // The handle would need to be obtained via showOpenFilePicker directly
+                }
+            } catch (error) {
+                console.log('File System Access API not available');
+            }
+            
             const reader = new FileReader();
             reader.onload = (e) => {
                 try {
@@ -775,12 +888,13 @@
                     
                     referenceSvgImage = new Image();
                     referenceSvgImage.onload = () => {
-                        showToast("Reference SVG loaded successfully.");
+                        showToast(`Reference SVG "${referenceFileName}" loaded successfully.`);
                     };
                     referenceSvgImage.onerror = () => {
                         showToast("Error rendering SVG image.", true);
                         referenceSvgImage = null;
                         referenceSvgBounds = null;
+                        referenceFileName = null;
                     };
                     referenceSvgImage.src = referenceSvgData;
                     
@@ -788,6 +902,7 @@
                     showToast(`Error loading SVG: ${error.message}`, true);
                     referenceSvgImage = null;
                     referenceSvgBounds = null;
+                    referenceFileName = null;
                 } finally {
                     loadSvgReferenceInput.value = ''; // Reset input
                 }
@@ -801,6 +916,8 @@
                 referenceSvgData = null;
                 referenceSvgImage = null;
                 referenceSvgBounds = null;
+                referenceFileName = null;
+                referenceFileHandle = null;
                 showToast("Reference cleared.");
             }
         });
@@ -809,7 +926,7 @@
             referenceOpacity = parseFloat(e.target.value);
         });
 
-        document.getElementById('downloadSvgButton').addEventListener('click', () => {
+        document.getElementById('downloadSvgButton').addEventListener('click', async () => {
             const svgWidth = (NUM_GROUPS * CLIP_SIZE) + ((NUM_GROUPS - 1) * GROUP_GAP);
             const svgHeight = CLIP_SIZE;
             const virtualClipX = (VIRTUAL_WIDTH - CLIP_SIZE) / 2;
@@ -827,11 +944,15 @@
                 clipPaths += `<clipPath id="group-clip-${group.id}">\n      <rect width="${CLIP_SIZE}" height="${CLIP_SIZE}" />\n    </clipPath>\n`
              });
             const svgContent = `<svg xmlns="http://www.w3.org/2000/svg" width="${svgWidth}" height="${svgHeight}" viewBox="0 0 ${svgWidth} ${svgHeight}"><defs>${clipPaths}</defs>${paths}</svg>`;
-            const blob = new Blob([svgContent], {type:'image/svg+xml;charset=utf-8'});
-            const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-            a.download = `all_groups_paths.svg`; a.click();
-            URL.revokeObjectURL(a.href);
-            showToast(`SVG for all groups downloaded.`);
+            
+            const filename = generateFileName('recreated', 'svg');
+            const savedToDir = await downloadFile(svgContent, filename, 'image/svg+xml;charset=utf-8');
+            
+            if (savedToDir) {
+                showToast(`SVG saved as "${filename}" to reference directory.`);
+            } else {
+                showToast(`SVG saved as "${filename}".`);
+            }
         });
 
         const presetStatusEl = document.getElementById('presetStatus');
@@ -997,7 +1118,7 @@
             }
         }
         
-        function generateAnimatedSVG(){
+        async function generateAnimatedSVG(){
             if(animationFrames.length === 0) {
                 showToast("No frames recorded.", true);
                 return;
@@ -1027,11 +1148,14 @@
     <defs>${clipPaths}</defs>
     ${paths}
 </svg>`;
-             const blob = new Blob([svgContent], {type:'image/svg+xml;charset=utf-8'});
-             const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-             a.download = `animated_scene.svg`; a.click();
-             URL.revokeObjectURL(a.href);
-             showToast(`Animated SVG downloaded.`);
+             const filename = generateFileName('animated', 'svg');
+             const savedToDir = await downloadFile(svgContent, filename, 'image/svg+xml;charset=utf-8');
+             
+             if (savedToDir) {
+                 showToast(`Animated SVG saved as "${filename}" to reference directory.`);
+             } else {
+                 showToast(`Animated SVG saved as "${filename}".`);
+             }
         }
 
         // --- Initial Setup ---
