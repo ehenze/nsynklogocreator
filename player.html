@@ -57,18 +57,18 @@
         #controlsContainer::-webkit-scrollbar-thumb { background: var(--bg-tertiary); border-radius: 10px; }
         #controlsContainer::-webkit-scrollbar-thumb:hover { background: var(--text-secondary); }
         
-        #canvasContainer {
+        #svgContainer {
              overflow-x: auto;
              scrollbar-color: var(--bg-tertiary) var(--bg-secondary);
              scrollbar-width: thin;
         }
-        #canvasContainer::-webkit-scrollbar {
+        #svgContainer::-webkit-scrollbar {
             height: 12px;
         }
-        #canvasContainer::-webkit-scrollbar-track {
+        #svgContainer::-webkit-scrollbar-track {
             background: var(--bg-secondary);
         }
-        #canvasContainer::-webkit-scrollbar-thumb {
+        #svgContainer::-webkit-scrollbar-thumb {
             background-color: var(--bg-tertiary);
             border-radius: 10px;
             border: 3px solid var(--bg-secondary);
@@ -87,9 +87,11 @@
 
     <div id="mainContainer" class="flex flex-col w-full min-h-screen">
         
-        <!-- Canvas Area -->
-        <div id="canvasContainer" class="flex-grow flex items-center justify-center rounded-xl shadow-lg p-4" style="background-color: var(--bg-secondary);">
-            <canvas id="myCanvas" class="rounded-lg shadow-inner"></canvas>
+        <!-- SVG Area -->
+        <div id="svgContainer" class="flex-grow flex items-center justify-center rounded-xl shadow-lg p-4" style="background-color: var(--bg-secondary);">
+            <svg id="mainSVG" class="rounded-lg shadow-inner" style="background-color: var(--bg-primary);">
+                <!-- Groups will be rendered here -->
+            </svg>
         </div>
 
         <!-- Collapsible Controls Panel -->
@@ -212,16 +214,18 @@
     </div>
 
     <script>
-        // --- Canvas and Context Setup ---
-        const canvas = document.getElementById('myCanvas');
-        const ctx = canvas.getContext('2d');
+        // --- SVG Setup ---
+        const svg = document.getElementById('mainSVG');
+        const svgNS = 'http://www.w3.org/2000/svg';
 
         // --- Constants from original ---
         const NUM_GROUPS = 5;
         const VIRTUAL_WIDTH = 1000;
-        const CLIP_SIZE = 250;
-        const GROUP_GAP = 25;
-        const PADDING = 300;
+        
+        // SVG dimensions (will be set via viewBox)
+        const baseClipSize = 250;
+        const baseGroupGap = 25;
+        const basePadding = 50;
 
         // --- Global State ---
         let loadedStates = [];
@@ -831,42 +835,38 @@
 
         // --- Rendering ---
         function render() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            ctx.save();
-            ctx.translate(PADDING, PADDING);
-
+            if (currentCircleGroups.length === 0) {
+                return;
+            }
+            
             currentCircleGroups.forEach(group => {
-                const groupCanvasX = group.id * (CLIP_SIZE + GROUP_GAP);
-                const groupCanvasY = (canvas.height - CLIP_SIZE - 2 * PADDING) / 2;
-                
-                ctx.save();
-                ctx.translate(groupCanvasX, groupCanvasY);
-
-
-                ctx.beginPath();
-                ctx.rect(0, 0, CLIP_SIZE, CLIP_SIZE);
-
-                ctx.save();
-                ctx.clip();
-                
-                const virtualClipX = (VIRTUAL_WIDTH - CLIP_SIZE) / 2;
-                const virtualClipY = (1000 - CLIP_SIZE) / 2;
-                ctx.translate(-virtualClipX, -virtualClipY);
-
                 const pathData = getCustomShapePathData(group.circlesData, group.id);
-                if (pathData) {
-                    const path2D = new Path2D(pathData);
-                    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--shape-fill');
-                    ctx.fill(path2D);
+                if (pathData && pathData !== '') {
+                    const pathElement = document.getElementById(`path-${group.id}`);
+                    if (pathElement) {
+                        // Transform the path data to fit within the clipped area
+                        const groupX = basePadding + group.id * (baseClipSize + baseGroupGap);
+                        const groupY = basePadding;
+                        
+                        // Map from virtual 1000x1000 coordinate system to clip area
+                        const virtualCenterX = VIRTUAL_WIDTH / 2; // 500
+                        const virtualCenterY = 1000 / 2; // 500
+                        const clipCenterX = groupX + baseClipSize / 2;
+                        const clipCenterY = groupY + baseClipSize / 2;
+                        
+                        const scale = 1; // Try 1:1 scale first
+                        const translateX = clipCenterX - virtualCenterX * scale;
+                        const translateY = clipCenterY - virtualCenterY * scale;
+                        
+                        pathElement.setAttribute('d', pathData);
+                        pathElement.setAttribute('transform', 
+                            `translate(${translateX}, ${translateY}) scale(${scale})`);
+                        
+                        
+                    }
                 }
-
-                
-                ctx.restore();
-                ctx.restore();
             });
-
-
-            ctx.restore();
+            
             globalRenderId = requestAnimationFrame(render);
         }
 
@@ -994,9 +994,9 @@
             document.getElementById('proximityGammaValue').textContent = proximityGamma.toFixed(1);
         });
 
-        // Mouse event handlers for canvas
-        canvas.addEventListener('mousemove', (e) => {
-            const rect = canvas.getBoundingClientRect();
+        // Mouse event handlers for SVG
+        svg.addEventListener('mousemove', (e) => {
+            const rect = svg.getBoundingClientRect();
             const x = e.clientX - rect.left;
             const y = e.clientY - rect.top;
             
@@ -1032,7 +1032,7 @@
             }
         });
 
-        canvas.addEventListener('mouseleave', () => {
+        svg.addEventListener('mouseleave', () => {
             if (hoverOnlyMode && hoveredGroupId >= 0) {
                 // Don't stop if animation is in progress - let it complete
                 if (!groupIsAnimating[hoveredGroupId]) {
@@ -1041,7 +1041,7 @@
                 hoveredGroupId = -1;
             }
             
-            // Reset mouse position when leaving canvas
+            // Reset mouse position when leaving SVG
             mousePosition.x = -1000;
             mousePosition.y = -1000;
         });
@@ -1072,26 +1072,34 @@
         }
 
         function getGroupCenter(groupId) {
-            const groupCanvasX = PADDING + groupId * (CLIP_SIZE + GROUP_GAP) + CLIP_SIZE / 2;
-            const groupCanvasY = PADDING + (canvas.height - CLIP_SIZE - 2 * PADDING) / 2 + CLIP_SIZE / 2;
-            return { x: groupCanvasX, y: groupCanvasY };
+            const groupX = basePadding + groupId * (baseClipSize + baseGroupGap) + baseClipSize / 2;
+            const groupY = basePadding + baseClipSize / 2;
+            return { x: groupX, y: groupY };
         }
 
         function getDistanceToGroup(groupId, mouseX, mouseY) {
+            // Convert screen coordinates to SVG coordinates
+            const rect = svg.getBoundingClientRect();
+            const svgX = (mouseX - rect.left) * (svg.viewBox.baseVal.width / rect.width);
+            const svgY = (mouseY - rect.top) * (svg.viewBox.baseVal.height / rect.height);
+            
             const groupCenter = getGroupCenter(groupId);
-            const dx = mouseX - groupCenter.x;
-            const dy = mouseY - groupCenter.y;
+            const dx = svgX - groupCenter.x;
+            const dy = svgY - groupCenter.y;
             return Math.sqrt(dx * dx + dy * dy);
         }
 
         function isMouseOverGroup(groupId, mouseX, mouseY) {
-            const adjustedX = mouseX - PADDING;
-            const adjustedY = mouseY - PADDING;
-            const groupX = groupId * (CLIP_SIZE + GROUP_GAP);
-            const groupY = (canvas.height - CLIP_SIZE - 2 * PADDING) / 2;
+            // Convert screen coordinates to SVG coordinates
+            const rect = svg.getBoundingClientRect();
+            const svgX = (mouseX - rect.left) * (svg.viewBox.baseVal.width / rect.width);
+            const svgY = (mouseY - rect.top) * (svg.viewBox.baseVal.height / rect.height);
             
-            return adjustedX >= groupX && adjustedX <= groupX + CLIP_SIZE &&
-                   adjustedY >= groupY && adjustedY <= groupY + CLIP_SIZE;
+            const groupX = basePadding + groupId * (baseClipSize + baseGroupGap);
+            const groupY = basePadding;
+            
+            return svgX >= groupX && svgX <= groupX + baseClipSize &&
+                   svgY >= groupY && svgY <= groupY + baseClipSize;
         }
 
         function getProximityStrength(groupId, mouseX, mouseY) {
@@ -1197,10 +1205,12 @@
             
             if (!currentGroup || !sourceState || !targetState) return;
             
+            // Store unscaled values for interpolation
             currentGroup.circlesData.forEach((circle, i) => {
                 if (sourceState.circlesData[i] && targetState.circlesData[i]) {
                     const s = sourceState.circlesData[i];
                     const e = targetState.circlesData[i];
+                    // Keep original unscaled values in the data
                     circle.center.x = lerp(s.center.x, e.center.x, t);
                     circle.center.y = lerp(s.center.y, e.center.y, t);
                     circle.radius = lerp(s.radius, e.radius, t);
@@ -1429,25 +1439,83 @@
             }
         }
 
+        // --- SVG Setup ---
+        function setupSVG() {
+            const svgWidth = NUM_GROUPS * (baseClipSize + baseGroupGap) - baseGroupGap + 2 * basePadding;
+            const svgHeight = baseClipSize + 2 * basePadding;
+            
+            svg.setAttribute('viewBox', `0 0 ${svgWidth} ${svgHeight}`);
+            svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+            svg.style.width = '90vw';
+            svg.style.height = 'auto';
+            svg.style.maxHeight = '70vh';
+            
+            // Create defs section for clip paths
+            const defs = document.createElementNS(svgNS, 'defs');
+            svg.appendChild(defs);
+            
+            // Create groups for each logo section
+            for (let i = 0; i < NUM_GROUPS; i++) {
+                // Create clipping path in defs - back to simple version
+                const clipPath = document.createElementNS(svgNS, 'clipPath');
+                clipPath.id = `clip-${i}`;
+                const clipRect = document.createElementNS(svgNS, 'rect');
+                const groupX = basePadding + i * (baseClipSize + baseGroupGap);
+                
+                // Clip rectangle needs to be in the shape's coordinate system (before transform)
+                const virtualCenterX = VIRTUAL_WIDTH / 2; // 500
+                const virtualCenterY = 1000 / 2; // 500
+                const clipCenterX = groupX + baseClipSize / 2;
+                const clipCenterY = basePadding + baseClipSize / 2;
+                
+                // Calculate clip area in virtual coordinates
+                const clipLeft = virtualCenterX - baseClipSize / 2;
+                const clipTop = virtualCenterY - baseClipSize / 2;
+                
+                clipRect.setAttribute('x', clipLeft);
+                clipRect.setAttribute('y', clipTop);
+                clipRect.setAttribute('width', baseClipSize);
+                clipRect.setAttribute('height', baseClipSize);
+                clipPath.appendChild(clipRect);
+                defs.appendChild(clipPath);
+                
+                
+                // Create group
+                const group = document.createElementNS(svgNS, 'g');
+                group.id = `group-${i}`;
+                group.setAttribute('data-group-id', i);
+                
+                // Create path element for the shape with clipping
+                const path = document.createElementNS(svgNS, 'path');
+                path.id = `path-${i}`;
+                path.setAttribute('clip-path', `url(#clip-${i})`);
+                path.setAttribute('fill', 'var(--shape-fill)');
+                path.setAttribute('d', 'M 0,0'); // Default path to avoid empty
+                
+                group.appendChild(path);
+                svg.appendChild(group);
+                
+            }
+        }
+
         // --- Initialization ---
         function init() {
-            canvas.width = (NUM_GROUPS * CLIP_SIZE) + ((NUM_GROUPS - 1) * GROUP_GAP) + (2 * PADDING);
-            canvas.height = CLIP_SIZE + (2 * PADDING);
+            setupSVG();
             
-            console.log('Player initialized with static data - no CORS issues');
+            console.log('Player initialized with SVG rendering');
             
             loadAllStates().then(() => {
                 render();
                 if (loadedStates.length === 0) {
-                    // Add a helpful message to the canvas
-                    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--text-primary');
-                    ctx.font = '24px Inter';
-                    ctx.textAlign = 'center';
-                    ctx.textBaseline = 'middle';
-                    ctx.fillText('No logo variations loaded', canvas.width / 2, canvas.height / 2 - 40);
-                    ctx.font = '16px Inter';
-                    ctx.fillText('Try running from a web server to avoid CORS issues', canvas.width / 2, canvas.height / 2);
-                    ctx.fillText('Example: python -m http.server 8000', canvas.width / 2, canvas.height / 2 + 30);
+                    const text = document.createElementNS(svgNS, 'text');
+                    text.setAttribute('x', '50%');
+                    text.setAttribute('y', '50%');
+                    text.setAttribute('text-anchor', 'middle');
+                    text.setAttribute('dominant-baseline', 'middle');
+                    text.setAttribute('fill', 'var(--text-primary)');
+                    text.setAttribute('font-size', '24');
+                    text.textContent = 'No logo variations loaded';
+                    svg.appendChild(text);
                 }
             });
         }
