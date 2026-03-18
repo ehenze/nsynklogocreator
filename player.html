@@ -31,7 +31,7 @@
             --text-secondary: #4a5568;
             --text-accent: #6b46c1;
             --border-color: #cbd5e0;
-            --shape-fill: rgba(45, 55, 72, 0.9);
+            --shape-fill: rgb(0, 0, 255);
             --circle-fill: rgba(255, 255, 255, 0.8);
             --circle-text: #2d3748;
             --active-border: #4f46e5;
@@ -457,181 +457,68 @@
             return getPathDataByRules(allCircles, rules);
         }
 
-        // --- Static Data (embedded for easier debugging) ---
-        const staticStates = [
-            {
-                name: "NSYNK_logo_v_00001",
-                data: [
-                    {
-                        "id": 0,
-                        "circlesData": [
-                            {"id": 0, "center": {"x": 375, "y": 654}, "radius": 40, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 1, "center": {"x": 446, "y": 275}, "radius": 75, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 2, "center": {"x": 550, "y": 549}, "radius": 14, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 3, "center": {"x": 625, "y": 351}, "radius": 40, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 4, "center": {"x": 563, "y": 698}, "radius": 75, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 5, "center": {"x": 451, "y": 501}, "radius": 14, "fillColor": "rgba(255, 255, 255, 0.8)"}
-                        ],
-                        "activeItem": null, "dragOffset": {"x": 0, "y": 0}, "lastFocusedRadiusControlIndex": 1
-                    },
-                    {
-                        "id": 1,
-                        "circlesData": [
-                            {"id": 0, "center": {"x": 301, "y": 433}, "radius": 80, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 1, "center": {"x": 654, "y": 380}, "radius": 40, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 2, "center": {"x": 449, "y": 439}, "radius": 13, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 3, "center": {"x": 754, "y": 557}, "radius": 87, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 4, "center": {"x": 324, "y": 639}, "radius": 47, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 5, "center": {"x": 549, "y": 550}, "radius": 13, "fillColor": "rgba(255, 255, 255, 0.8)"}
-                        ],
-                        "activeItem": null, "dragOffset": {"x": 0, "y": 0}, "lastFocusedRadiusControlIndex": 5
-                    },
-                    {
-                        "id": 2,
-                        "circlesData": [
-                            {"id": 0, "center": {"x": 361, "y": 312}, "radius": 90, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 1, "center": {"x": 525, "y": 501}, "radius": 13, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 2, "center": {"x": 622, "y": 306}, "radius": 80, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 3, "center": {"x": 619, "y": 595}, "radius": 50, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 4, "center": {"x": 452, "y": 718}, "radius": 44, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 5, "center": {"x": 442, "y": 565}, "radius": 20, "fillColor": "rgba(255, 255, 255, 0.8)"}
-                        ],
-                        "activeItem": null, "dragOffset": {"x": 0, "y": 0}, "lastFocusedRadiusControlIndex": 2
-                    },
-                    {
-                        "id": 3,
-                        "circlesData": [
-                            {"id": 0, "center": {"x": 388, "y": 651}, "radius": 40, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 1, "center": {"x": 445, "y": 318}, "radius": 95, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 2, "center": {"x": 550, "y": 548}, "radius": 12, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 3, "center": {"x": 617, "y": 360}, "radius": 40, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 4, "center": {"x": 560, "y": 681}, "radius": 85, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 5, "center": {"x": 450, "y": 452}, "radius": 13, "fillColor": "rgba(255, 255, 255, 0.8)"}
-                        ],
-                        "activeItem": null, "dragOffset": {"x": 0, "y": 0}, "lastFocusedRadiusControlIndex": 0
-                    },
-                    {
-                        "id": 4,
-                        "circlesData": [
-                            {"id": 0, "center": {"x": 417, "y": 657}, "radius": 48, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 1, "center": {"x": 416, "y": 331}, "radius": 60, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 2, "center": {"x": 451, "y": 449}, "radius": 13, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 3, "center": {"x": 650, "y": 331}, "radius": 74, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 4, "center": {"x": 551, "y": 499}, "radius": 14, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 5, "center": {"x": 652, "y": 650}, "radius": 130, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 6, "center": {"x": 450, "y": 551}, "radius": 14, "fillColor": "rgba(255, 255, 255, 0.8)"}
-                        ],
-                        "activeItem": null, "dragOffset": {"x": 0, "y": 0}, "lastFocusedRadiusControlIndex": 2
+        // No embedded data - all shapes loaded externally
+
+        // --- Loading Functions ---
+        async function loadAllStates() {
+            console.log('Loading states from external JSON files...');
+            
+            loadedStates = [];
+            
+            // List of JSON files to load
+            const filesToLoad = [
+                'NSYNK_logo_v_00004_circlegroups.json',
+                'NSYNK_logo_v_00005_circlegroups.json',
+                'NSYNK_logo_v_00006_circlegroups.json'
+            ];
+            
+            for (const filename of filesToLoad) {
+                try {
+                    const response = await fetch(`LogoSVGs/${filename}`);
+                    if (!response.ok) {
+                        console.warn(`Failed to load ${filename}: ${response.status}`);
+                        continue;
                     }
-                ]
-            },
-            {
-                name: "NSYNK_logo_v_00002",
-                data: [
-                    {
-                        "id": 0,
-                        "circlesData": [
-                            {"id": 0, "center": {"x": 348, "y": 644}, "radius": 40, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 1, "center": {"x": 471, "y": 312}, "radius": 105, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 2, "center": {"x": 550, "y": 537}, "radius": 13, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 3, "center": {"x": 622, "y": 392}, "radius": 19, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 4, "center": {"x": 608, "y": 522}, "radius": 105, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 5, "center": {"x": 450, "y": 451}, "radius": 13, "fillColor": "rgba(255, 255, 255, 0.8)"}
-                        ],
-                        "activeItem": null, "dragOffset": {"x": 0, "y": 0}, "lastFocusedRadiusControlIndex": 4
-                    },
-                    {
-                        "id": 1,
-                        "circlesData": [
-                            {"id": 0, "center": {"x": 336, "y": 464}, "radius": 100, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 1, "center": {"x": 599, "y": 370}, "radius": 30, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 2, "center": {"x": 454, "y": 451}, "radius": 14, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 3, "center": {"x": 532, "y": 622}, "radius": 87, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 4, "center": {"x": 404, "y": 631}, "radius": 33, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 5, "center": {"x": 515, "y": 563}, "radius": 13, "fillColor": "rgba(255, 255, 255, 0.8)"}
-                        ],
-                        "activeItem": null, "dragOffset": {"x": 0, "y": 0}, "lastFocusedRadiusControlIndex": 2
-                    },
-                    {
-                        "id": 2,
-                        "circlesData": [
-                            {"id": 0, "center": {"x": 362, "y": 431}, "radius": 64, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 1, "center": {"x": 590, "y": 490}, "radius": 12, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 2, "center": {"x": 580, "y": 346}, "radius": 50, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 3, "center": {"x": 684, "y": 635}, "radius": 50, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 4, "center": {"x": 533, "y": 675}, "radius": 50, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 5, "center": {"x": 529, "y": 566}, "radius": 16, "fillColor": "rgba(255, 255, 255, 0.8)"}
-                        ],
-                        "activeItem": null, "dragOffset": {"x": 0, "y": 0}, "lastFocusedRadiusControlIndex": 4
-                    },
-                    {
-                        "id": 3,
-                        "circlesData": [
-                            {"id": 0, "center": {"x": 371, "y": 599}, "radius": 30, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 1, "center": {"x": 373, "y": 472}, "radius": 95, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 2, "center": {"x": 573, "y": 584}, "radius": 13, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 3, "center": {"x": 621, "y": 447}, "radius": 74, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 4, "center": {"x": 573, "y": 700}, "radius": 55, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 5, "center": {"x": 438, "y": 524}, "radius": 17, "fillColor": "rgba(255, 255, 255, 0.8)"}
-                        ],
-                        "activeItem": null, "dragOffset": {"x": 0, "y": 0}, "lastFocusedRadiusControlIndex": 0
-                    },
-                    {
-                        "id": 4,
-                        "circlesData": [
-                            {"id": 0, "center": {"x": 368, "y": 595}, "radius": 34, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 1, "center": {"x": 387, "y": 438}, "radius": 64, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 2, "center": {"x": 487, "y": 490}, "radius": 12, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 3, "center": {"x": 593, "y": 341}, "radius": 40, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 4, "center": {"x": 517, "y": 548}, "radius": 13, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 5, "center": {"x": 576, "y": 626}, "radius": 50, "fillColor": "rgba(255, 255, 255, 0.8)"},
-                            {"id": 6, "center": {"x": 438, "y": 543}, "radius": 16, "fillColor": "rgba(255, 255, 255, 0.8)"}
-                        ],
-                        "activeItem": null, "dragOffset": {"x": 0, "y": 0}, "lastFocusedRadiusControlIndex": 3
+                    
+                    const jsonData = await response.json();
+                    if (jsonData.circleGroups && Array.isArray(jsonData.circleGroups)) {
+                        loadedStates.push({
+                            name: filename.replace('_circlegroups.json', '').replace('_', ' '),
+                            data: jsonData.circleGroups
+                        });
+                        console.log(`✓ Loaded: ${filename}`);
+                    } else {
+                        console.warn(`Invalid format in ${filename}`);
                     }
-                ]
-            },
-            {
-                name: "NSYNK_logo_v_00003",
-                data: [
-                    {"id": 0, "circlesData": [{"id": 0, "center": {"x": 425, "y": 659}, "radius": 60, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 1, "center": {"x": 394, "y": 349}, "radius": 105, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 2, "center": {"x": 564, "y": 437}, "radius": 25, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 3, "center": {"x": 596, "y": 342}, "radius": 19, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 4, "center": {"x": 644, "y": 627}, "radius": 105, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 5, "center": {"x": 450, "y": 451}, "radius": 50, "fillColor": "rgba(255, 255, 255, 0.8)"}], "activeItem": null, "dragOffset": {"x": 0, "y": 0}, "lastFocusedRadiusControlIndex": 1},
-                    {"id": 1, "circlesData": [{"id": 0, "center": {"x": 336, "y": 432}, "radius": 100, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 1, "center": {"x": 651, "y": 381}, "radius": 30, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 2, "center": {"x": 549, "y": 462}, "radius": 61, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 3, "center": {"x": 693, "y": 593}, "radius": 87, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 4, "center": {"x": 353, "y": 621}, "radius": 43, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 5, "center": {"x": 576, "y": 575}, "radius": 32, "fillColor": "rgba(255, 255, 255, 0.8)"}], "activeItem": null, "dragOffset": {"x": 0, "y": 0}, "lastFocusedRadiusControlIndex": 4},
-                    {"id": 2, "circlesData": [{"id": 0, "center": {"x": 415, "y": 299}, "radius": 61, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 1, "center": {"x": 513, "y": 450}, "radius": 49, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 2, "center": {"x": 623, "y": 339}, "radius": 15, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 3, "center": {"x": 619, "y": 534}, "radius": 50, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 4, "center": {"x": 452, "y": 678}, "radius": 58, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 5, "center": {"x": 418, "y": 537}, "radius": 26, "fillColor": "rgba(255, 255, 255, 0.8)"}], "activeItem": null, "dragOffset": {"x": 0, "y": 0}, "lastFocusedRadiusControlIndex": 0},
-                    {"id": 3, "circlesData": [{"id": 0, "center": {"x": 390, "y": 656}, "radius": 31, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 1, "center": {"x": 434, "y": 322}, "radius": 95, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 2, "center": {"x": 575, "y": 575}, "radius": 25, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 3, "center": {"x": 640, "y": 349}, "radius": 74, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 4, "center": {"x": 591, "y": 666}, "radius": 55, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 5, "center": {"x": 450, "y": 535}, "radius": 54, "fillColor": "rgba(255, 255, 255, 0.8)"}], "activeItem": null, "dragOffset": {"x": 0, "y": 0}, "lastFocusedRadiusControlIndex": 5},
-                    {"id": 4, "circlesData": [{"id": 0, "center": {"x": 406, "y": 654}, "radius": 34, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 1, "center": {"x": 360, "y": 339}, "radius": 41, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 2, "center": {"x": 426, "y": 461}, "radius": 25, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 3, "center": {"x": 650, "y": 384}, "radius": 14, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 4, "center": {"x": 609, "y": 487}, "radius": 54, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 5, "center": {"x": 603, "y": 629}, "radius": 63, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 6, "center": {"x": 425, "y": 537}, "radius": 25, "fillColor": "rgba(255, 255, 255, 0.8)"}], "activeItem": null, "dragOffset": {"x": 0, "y": 0}, "lastFocusedRadiusControlIndex": 5}
-                ]
-            },
-            {
-                name: "NSYNK_logo_v_00004",
-                data: [
-                    {"id": 0, "circlesData": [{"id": 0, "center": {"x": 425, "y": 659}, "radius": 60, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 1, "center": {"x": 394, "y": 349}, "radius": 105, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 2, "center": {"x": 562, "y": 438}, "radius": 13, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 3, "center": {"x": 596, "y": 342}, "radius": 19, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 4, "center": {"x": 640, "y": 628}, "radius": 105, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 5, "center": {"x": 450, "y": 451}, "radius": 11, "fillColor": "rgba(255, 255, 255, 0.8)"}], "activeItem": null, "dragOffset": {"x": 0, "y": 0}, "lastFocusedRadiusControlIndex": 4},
-                    {"id": 1, "circlesData": [{"id": 0, "center": {"x": 338, "y": 415}, "radius": 100, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 1, "center": {"x": 651, "y": 381}, "radius": 30, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 2, "center": {"x": 512, "y": 500}, "radius": 11, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 3, "center": {"x": 693, "y": 590}, "radius": 87, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 4, "center": {"x": 353, "y": 620}, "radius": 43, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 5, "center": {"x": 576, "y": 575}, "radius": 12, "fillColor": "rgba(255, 255, 255, 0.8)"}], "activeItem": null, "dragOffset": {"x": 0, "y": 0}, "lastFocusedRadiusControlIndex": 3},
-                    {"id": 2, "circlesData": [{"id": 0, "center": {"x": 419, "y": 305}, "radius": 65, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 1, "center": {"x": 513, "y": 450}, "radius": 11, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 2, "center": {"x": 603, "y": 331}, "radius": 30, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 3, "center": {"x": 616, "y": 535}, "radius": 50, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 4, "center": {"x": 452, "y": 678}, "radius": 58, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 5, "center": {"x": 418, "y": 537}, "radius": 26, "fillColor": "rgba(255, 255, 255, 0.8)"}], "activeItem": null, "dragOffset": {"x": 0, "y": 0}, "lastFocusedRadiusControlIndex": 3},
-                    {"id": 3, "circlesData": [{"id": 0, "center": {"x": 394, "y": 657}, "radius": 31, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 1, "center": {"x": 438, "y": 336}, "radius": 95, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 2, "center": {"x": 575, "y": 575}, "radius": 13, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 3, "center": {"x": 636, "y": 353}, "radius": 74, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 4, "center": {"x": 576, "y": 656}, "radius": 55, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 5, "center": {"x": 450, "y": 538}, "radius": 13, "fillColor": "rgba(255, 255, 255, 0.8)"}], "activeItem": null, "dragOffset": {"x": 0, "y": 0}, "lastFocusedRadiusControlIndex": 3},
-                    {"id": 4, "circlesData": [{"id": 0, "center": {"x": 409, "y": 649}, "radius": 37, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 1, "center": {"x": 360, "y": 339}, "radius": 41, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 2, "center": {"x": 426, "y": 426}, "radius": 11, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 3, "center": {"x": 661, "y": 394}, "radius": 26, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 4, "center": {"x": 609, "y": 487}, "radius": 22, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 5, "center": {"x": 570, "y": 669}, "radius": 67, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 6, "center": {"x": 425, "y": 537}, "radius": 13, "fillColor": "rgba(255, 255, 255, 0.8)"}], "activeItem": null, "dragOffset": {"x": 0, "y": 0}, "lastFocusedRadiusControlIndex": 0}
-                ]
-            },
-            {
-                name: "NSYNK_logo_v_00005",
-                data: [
-                    {"id": 0, "circlesData": [{"id": 0, "center": {"x": 359, "y": 646}, "radius": 60, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 1, "center": {"x": 425, "y": 425}, "radius": 50, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 2, "center": {"x": 551, "y": 526}, "radius": 23, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 3, "center": {"x": 594, "y": 355}, "radius": 29, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 4, "center": {"x": 575, "y": 531}, "radius": 95, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 5, "center": {"x": 413, "y": 525}, "radius": 11, "fillColor": "rgba(255, 255, 255, 0.8)"}], "activeItem": null, "dragOffset": {"x": 0, "y": 0}, "lastFocusedRadiusControlIndex": 1},
-                    {"id": 1, "circlesData": [{"id": 0, "center": {"x": 473, "y": 373}, "radius": 100, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 1, "center": {"x": 681, "y": 455}, "radius": 30, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 2, "center": {"x": 488, "y": 451}, "radius": 24, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 3, "center": {"x": 549, "y": 550}, "radius": 87, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 4, "center": {"x": 359, "y": 574}, "radius": 43, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 5, "center": {"x": 576, "y": 525}, "radius": 12, "fillColor": "rgba(255, 255, 255, 0.8)"}], "activeItem": null, "dragOffset": {"x": 0, "y": 0}, "lastFocusedRadiusControlIndex": 2},
-                    {"id": 2, "circlesData": [{"id": 0, "center": {"x": 415, "y": 347}, "radius": 65, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 1, "center": {"x": 513, "y": 450}, "radius": 11, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 2, "center": {"x": 603, "y": 331}, "radius": 30, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 3, "center": {"x": 616, "y": 535}, "radius": 50, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 4, "center": {"x": 452, "y": 678}, "radius": 58, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 5, "center": {"x": 468, "y": 587}, "radius": 26, "fillColor": "rgba(255, 255, 255, 0.8)"}], "activeItem": null, "dragOffset": {"x": 0, "y": 0}, "lastFocusedRadiusControlIndex": 4},
-                    {"id": 3, "circlesData": [{"id": 0, "center": {"x": 394, "y": 657}, "radius": 31, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 1, "center": {"x": 438, "y": 336}, "radius": 95, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 2, "center": {"x": 575, "y": 575}, "radius": 13, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 3, "center": {"x": 636, "y": 353}, "radius": 74, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 4, "center": {"x": 576, "y": 656}, "radius": 55, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 5, "center": {"x": 450, "y": 538}, "radius": 13, "fillColor": "rgba(255, 255, 255, 0.8)"}], "activeItem": null, "dragOffset": {"x": 0, "y": 0}, "lastFocusedRadiusControlIndex": 1},
-                    {"id": 4, "circlesData": [{"id": 0, "center": {"x": 409, "y": 649}, "radius": 37, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 1, "center": {"x": 360, "y": 339}, "radius": 41, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 2, "center": {"x": 426, "y": 426}, "radius": 11, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 3, "center": {"x": 661, "y": 394}, "radius": 26, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 4, "center": {"x": 609, "y": 487}, "radius": 22, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 5, "center": {"x": 570, "y": 669}, "radius": 67, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 6, "center": {"x": 425, "y": 537}, "radius": 13, "fillColor": "rgba(255, 255, 255, 0.8)"}], "activeItem": null, "dragOffset": {"x": 0, "y": 0}, "lastFocusedRadiusControlIndex": 1}
-                ]
-            },
-            {
-                name: "NSYNK_logo_v_00006",
-                data: [
-                    {"id": 0, "circlesData": [{"id": 0, "center": {"x": 359, "y": 646}, "radius": 60, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 1, "center": {"x": 425, "y": 425}, "radius": 50, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 2, "center": {"x": 551, "y": 526}, "radius": 23, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 3, "center": {"x": 594, "y": 355}, "radius": 29, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 4, "center": {"x": 575, "y": 531}, "radius": 95, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 5, "center": {"x": 413, "y": 525}, "radius": 11, "fillColor": "rgba(255, 255, 255, 0.8)"}], "activeItem": null, "dragOffset": {"x": 0, "y": 0}, "lastFocusedRadiusControlIndex": 3},
-                    {"id": 1, "circlesData": [{"id": 0, "center": {"x": 473, "y": 373}, "radius": 100, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 1, "center": {"x": 681, "y": 455}, "radius": 30, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 2, "center": {"x": 488, "y": 451}, "radius": 24, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 3, "center": {"x": 549, "y": 550}, "radius": 87, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 4, "center": {"x": 359, "y": 574}, "radius": 43, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 5, "center": {"x": 576, "y": 525}, "radius": 12, "fillColor": "rgba(255, 255, 255, 0.8)"}], "activeItem": null, "dragOffset": {"x": 0, "y": 0}, "lastFocusedRadiusControlIndex": 1},
-                    {"id": 2, "circlesData": [{"id": 0, "center": {"x": 415, "y": 347}, "radius": 65, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 1, "center": {"x": 513, "y": 450}, "radius": 11, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 2, "center": {"x": 603, "y": 331}, "radius": 30, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 3, "center": {"x": 616, "y": 535}, "radius": 50, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 4, "center": {"x": 452, "y": 678}, "radius": 58, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 5, "center": {"x": 468, "y": 587}, "radius": 26, "fillColor": "rgba(255, 255, 255, 0.8)"}], "activeItem": null, "dragOffset": {"x": 0, "y": 0}, "lastFocusedRadiusControlIndex": 0},
-                    {"id": 3, "circlesData": [{"id": 0, "center": {"x": 394, "y": 657}, "radius": 31, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 1, "center": {"x": 438, "y": 336}, "radius": 95, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 2, "center": {"x": 575, "y": 575}, "radius": 13, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 3, "center": {"x": 636, "y": 353}, "radius": 74, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 4, "center": {"x": 576, "y": 656}, "radius": 55, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 5, "center": {"x": 450, "y": 538}, "radius": 13, "fillColor": "rgba(255, 255, 255, 0.8)"}], "activeItem": null, "dragOffset": {"x": 0, "y": 0}, "lastFocusedRadiusControlIndex": 3},
-                    {"id": 4, "circlesData": [{"id": 0, "center": {"x": 409, "y": 649}, "radius": 37, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 1, "center": {"x": 360, "y": 339}, "radius": 41, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 2, "center": {"x": 426, "y": 426}, "radius": 11, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 3, "center": {"x": 661, "y": 394}, "radius": 26, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 4, "center": {"x": 609, "y": 487}, "radius": 22, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 5, "center": {"x": 570, "y": 669}, "radius": 67, "fillColor": "rgba(255, 255, 255, 0.8)"}, {"id": 6, "center": {"x": 425, "y": 537}, "radius": 13, "fillColor": "rgba(255, 255, 255, 0.8)"}], "activeItem": null, "dragOffset": {"x": 0, "y": 0}, "lastFocusedRadiusControlIndex": 0}
-                ]
+                } catch (error) {
+                    console.warn(`Error loading ${filename}:`, error);
+                }
             }
-        ];
+
+            console.log(`Loaded ${loadedStates.length} logo variations from external files`);
+
+            if (loadedStates.length > 0) {
+                currentStateIndex = 0;
+                initializeGroupStates();
+                setCurrentState(0);
+                
+                // Set initial theme
+                document.documentElement.setAttribute('data-theme', isDarkMode ? 'dark' : 'light');
+                
+                // Initialize proximity mode if enabled
+                if (mouseProximityMode) {
+                    for (let i = 0; i < NUM_GROUPS; i++) {
+                        groupPlaybackPosition[i] = groupCurrentStateIndices[i];
+                    }
+                }
+                
+                updateUI();
+                updateShuffleUI();
+                showToast(`Loaded ${loadedStates.length} logo variations from external files`);
+            } else {
+                showToast('No external logo files could be loaded. Make sure JSON files exist in LogoSVGs/', true);
+            }
+        }
 
         // --- Initialization Functions ---
         function initializeGroupStates() {

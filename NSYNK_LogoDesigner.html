@@ -31,7 +31,7 @@
             --text-secondary: #4a5568;
             --text-accent: #6b46c1;
             --border-color: #cbd5e0;
-            --shape-fill: rgba(45, 55, 72, 0.9);
+            --shape-fill: rgb(0, 0, 255);
             --circle-fill: rgba(255, 255, 255, 0.8);
             --circle-text: #2d3748;
             --active-border: #4f46e5;
@@ -54,18 +54,18 @@
         #allControlsContainer::-webkit-scrollbar-track { background: var(--bg-secondary); border-radius: 10px; }
         #allControlsContainer::-webkit-scrollbar-thumb { background: var(--bg-tertiary); border-radius: 10px; }
         #allControlsContainer::-webkit-scrollbar-thumb:hover { background: var(--text-secondary); }
-        #canvasContainer {
+        #svgContainer {
              overflow-x: auto;
              scrollbar-color: var(--bg-tertiary) var(--bg-secondary);
              scrollbar-width: thin;
         }
-         #canvasContainer::-webkit-scrollbar {
+         #svgContainer::-webkit-scrollbar {
             height: 12px;
         }
-        #canvasContainer::-webkit-scrollbar-track {
+        #svgContainer::-webkit-scrollbar-track {
             background: var(--bg-secondary);
         }
-        #canvasContainer::-webkit-scrollbar-thumb {
+        #svgContainer::-webkit-scrollbar-thumb {
             background-color: var(--bg-tertiary);
             border-radius: 10px;
             border: 3px solid var(--bg-secondary);
@@ -76,9 +76,11 @@
 
     <div id="mainContainer" class="flex flex-col lg:flex-row w-full min-h-screen gap-4 p-4">
         
-        <!-- Canvas Area -->
-        <div id="canvasContainer" class="flex-grow flex items-center justify-start rounded-xl shadow-lg p-4" style="background-color: var(--bg-secondary);">
-            <canvas id="myCanvas" class="rounded-lg shadow-inner"></canvas>
+        <!-- SVG Area -->
+        <div id="svgContainer" class="flex-grow flex items-center justify-start rounded-xl shadow-lg p-4" style="background-color: var(--bg-secondary);">
+            <svg id="mainSVG" class="rounded-lg shadow-inner" style="background-color: var(--bg-primary);">
+                <!-- Groups will be rendered here -->
+            </svg>
         </div>
 
         <!-- Controls Panel -->
@@ -171,6 +173,10 @@
                     <label for="referenceOpacity" class="text-sm font-medium block mb-1">Reference Opacity:</label>
                     <input type="range" id="referenceOpacity" value="0.3" min="0" max="1" step="0.1" class="w-full">
                 </div>
+                <div class="checkbox-item flex items-center mt-2">
+                    <input type="checkbox" id="referenceFrontToggle" class="h-5 w-5 bg-gray-700 border-gray-600 text-indigo-500 focus:ring-indigo-500 rounded">
+                    <label for="referenceFrontToggle" class="ml-3 text-sm font-medium">Render Reference in Front</label>
+                </div>
                 <input type="file" id="loadSvgReferenceInput" class="hidden" accept=".svg">
             </div>
             <div id="downloadButtonContainer" class="controls-group p-4 rounded-lg" style="background-color: var(--bg-primary);">
@@ -181,16 +187,18 @@
     </div>
 
     <script>
-        // --- Canvas and Context Setup ---
-        const canvas = document.getElementById('myCanvas');
-        const ctx = canvas.getContext('2d');
+        // --- SVG Setup ---
+        const svg = document.getElementById('mainSVG');
+        const svgNS = 'http://www.w3.org/2000/svg';
 
         // --- Global State & Constants ---
         const NUM_GROUPS = 5;
         const VIRTUAL_WIDTH = 1000;
-        const CLIP_SIZE = 250;
-        const GROUP_GAP = 25;
-        const PADDING = 300;
+        
+        // SVG dimensions (will be set via viewBox)
+        const baseClipSize = 250;
+        const baseGroupGap = 25;
+        const basePadding = 50;
         let circleGroups = [];
         let activeGroupId = 0;
         let globalRenderId = null;
@@ -213,8 +221,8 @@
         // Reference background state
         let referenceSvgData = null;
         let referenceOpacity = 0.3;
-        let referenceSvgImage = null;
         let referenceSvgBounds = null;
+        let referenceInFront = false;
         
         // Theme management
         let isDarkMode = true;
@@ -481,112 +489,184 @@
 
         // --- Rendering ---
         function render() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            ctx.save();
-            ctx.translate(PADDING, PADDING);
+            // Clear existing helper elements and reference
+            const existingHelpers = svg.querySelectorAll('.helper-element, .reference-element');
+            existingHelpers.forEach(el => el.remove());
             
-            // Render reference SVG background behind all groups
-            if (referenceSvgImage && referenceSvgBounds) {
-                ctx.save();
-                ctx.globalAlpha = referenceOpacity;
-                
-                // Calculate the total area covered by all five groups
-                const totalGroupsWidth = (NUM_GROUPS * CLIP_SIZE) + ((NUM_GROUPS - 1) * GROUP_GAP);
-                const totalGroupsHeight = CLIP_SIZE;
-                
-                // Scale the reference to fit across all groups
-                const scaleX = totalGroupsWidth / referenceSvgBounds.width;
-                const scaleY = totalGroupsHeight / referenceSvgBounds.height;
-                const scale = Math.min(scaleX, scaleY);
-                
-                const scaledWidth = referenceSvgBounds.width * scale;
-                const scaledHeight = referenceSvgBounds.height * scale;
-                
-                // Center the reference within the total groups area
-                const offsetX = (totalGroupsWidth - scaledWidth) / 2;
-                const offsetY = (totalGroupsHeight - scaledHeight) / 2;
-                
-                ctx.drawImage(referenceSvgImage, offsetX, offsetY, scaledWidth, scaledHeight);
-                ctx.restore();
+            // Function to render reference SVG
+            const renderReference = () => {
+                if (referenceSvgData && referenceSvgBounds) {
+                    // Calculate the total area covered by all five groups
+                    const totalGroupsWidth = (NUM_GROUPS * baseClipSize) + ((NUM_GROUPS - 1) * baseGroupGap);
+                    const totalGroupsHeight = baseClipSize;
+                    
+                    // Scale the reference to fit across all groups
+                    const scaleX = totalGroupsWidth / referenceSvgBounds.width;
+                    const scaleY = totalGroupsHeight / referenceSvgBounds.height;
+                    const scale = Math.min(scaleX, scaleY);
+                    
+                    const scaledWidth = referenceSvgBounds.width * scale;
+                    const scaledHeight = referenceSvgBounds.height * scale;
+                    
+                    // Center the reference within the total groups area
+                    const offsetX = basePadding + (totalGroupsWidth - scaledWidth) / 2;
+                    const offsetY = basePadding + (totalGroupsHeight - scaledHeight) / 2;
+                    
+                    // Create SVG image element for reference
+                    const refImage = document.createElementNS(svgNS, 'image');
+                    refImage.classList.add('reference-element');
+                    refImage.setAttribute('x', offsetX);
+                    refImage.setAttribute('y', offsetY);
+                    refImage.setAttribute('width', scaledWidth);
+                    refImage.setAttribute('height', scaledHeight);
+                    refImage.setAttribute('opacity', referenceOpacity);
+                    refImage.setAttribute('href', referenceSvgData);
+                    
+                    if (referenceInFront) {
+                        // Add to end (front)
+                        svg.appendChild(refImage);
+                    } else {
+                        // Insert after defs but before groups (back)
+                        svg.insertBefore(refImage, svg.firstChild.nextSibling);
+                    }
+                }
+            };
+            
+            // Render reference SVG (in background by default)
+            if (!referenceInFront) {
+                renderReference();
             }
-
+            
+            // Render main shapes for all groups
             circleGroups.forEach(group => {
-                const groupCanvasX = group.id * (CLIP_SIZE + GROUP_GAP);
-                const groupCanvasY = (canvas.height - CLIP_SIZE - 2 * PADDING) / 2;
-                
-                ctx.save();
-                ctx.translate(groupCanvasX, groupCanvasY);
-
-                // Always define the clipping path
-                ctx.beginPath();
-                ctx.rect(0, 0, CLIP_SIZE, CLIP_SIZE);
-
-                // Highlight active group if helpers are shown
-                if (globalShowCircles && group.id === activeGroupId) {
-                    ctx.lineWidth = 4;
-                    ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--active-border');
-                    ctx.stroke();
-                }
-
-                ctx.save();
-                ctx.clip();
-                
-                const virtualClipX = (VIRTUAL_WIDTH - CLIP_SIZE) / 2;
-                const virtualClipY = (1000 - CLIP_SIZE) / 2;
-                ctx.translate(-virtualClipX, -virtualClipY);
-
                 const pathData = getCustomShapePathData(group.circlesData, group.id);
-                if (pathData) {
-                    const path2D = new Path2D(pathData);
-                    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--shape-fill');
-                    ctx.fill(path2D);
+                if (pathData && pathData !== '') {
+                    const pathElement = document.getElementById(`path-${group.id}`);
+                    if (pathElement) {
+                        // Transform the path data to fit within the clipped area
+                        const groupX = basePadding + group.id * (baseClipSize + baseGroupGap);
+                        const groupY = basePadding;
+                        
+                        // Map from virtual 1000x1000 coordinate system to clip area
+                        const virtualCenterX = VIRTUAL_WIDTH / 2; // 500
+                        const virtualCenterY = 1000 / 2; // 500
+                        const clipCenterX = groupX + baseClipSize / 2;
+                        const clipCenterY = groupY + baseClipSize / 2;
+                        
+                        const scale = 1; // 1:1 scale
+                        const translateX = clipCenterX - virtualCenterX * scale;
+                        const translateY = clipCenterY - virtualCenterY * scale;
+                        
+                        pathElement.setAttribute('d', pathData);
+                        pathElement.setAttribute('transform', 
+                            `translate(${translateX}, ${translateY}) scale(${scale})`);
+                    }
                 }
-                ctx.restore();
-                ctx.restore();
+                
+                // Update border highlight for active group
+                const borderElement = document.getElementById(`border-${group.id}`);
+                if (borderElement) {
+                    if (globalShowCircles && group.id === activeGroupId) {
+                        // Use hairline border in light mode, thicker border in dark mode
+                        const isLightMode = document.documentElement.getAttribute('data-theme') === 'light';
+                        borderElement.setAttribute('stroke', 'var(--active-border)');
+                        borderElement.setAttribute('stroke-width', isLightMode ? '1' : '4');
+                    } else {
+                        borderElement.setAttribute('stroke', 'transparent');
+                    }
+                }
             });
-
+            
+            // Render helpers for active group
             const activeGroup = circleGroups[activeGroupId];
             if (activeGroup) {
-                const groupCanvasX = activeGroup.id * (CLIP_SIZE + GROUP_GAP);
-                const groupCanvasY = (canvas.height - CLIP_SIZE - 2 * PADDING) / 2;
+                const groupX = basePadding + activeGroup.id * (baseClipSize + baseGroupGap);
+                const groupY = basePadding;
+                const virtualCenterX = VIRTUAL_WIDTH / 2;
+                const virtualCenterY = 1000 / 2;
+                const clipCenterX = groupX + baseClipSize / 2;
+                const clipCenterY = groupY + baseClipSize / 2;
+                const translateX = clipCenterX - virtualCenterX;
+                const translateY = clipCenterY - virtualCenterY;
                 
-                ctx.save();
-                ctx.translate(groupCanvasX, groupCanvasY);
-
-                const virtualClipX = (VIRTUAL_WIDTH - CLIP_SIZE) / 2;
-                const virtualClipY = (1000 - CLIP_SIZE) / 2;
-                ctx.translate(-virtualClipX, -virtualClipY);
-
-                if(globalShowCircles) {
+                // Render circles
+                if (globalShowCircles) {
                     activeGroup.circlesData.forEach(circle => {
-                        ctx.beginPath();
-                        ctx.arc(circle.center.x, circle.center.y, Math.max(0, circle.radius), 0, Math.PI * 2);
-                        ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--circle-fill');
-                        ctx.fill();
-                        ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--circle-text');
-                        ctx.font = '14px Inter';
-                        ctx.textAlign = 'center';
-                        ctx.textBaseline = 'middle';
-                        ctx.fillText(`C${circle.id}`, circle.center.x, circle.center.y);
+                        const circleEl = document.createElementNS(svgNS, 'circle');
+                        circleEl.classList.add('helper-element');
+                        circleEl.setAttribute('cx', circle.center.x + translateX);
+                        circleEl.setAttribute('cy', circle.center.y + translateY);
+                        circleEl.setAttribute('r', Math.max(0, circle.radius));
+                        circleEl.setAttribute('fill', 'var(--circle-fill)');
+                        svg.appendChild(circleEl);
+                        
+                        const textEl = document.createElementNS(svgNS, 'text');
+                        textEl.classList.add('helper-element');
+                        textEl.setAttribute('x', circle.center.x + translateX);
+                        textEl.setAttribute('y', circle.center.y + translateY);
+                        textEl.setAttribute('text-anchor', 'middle');
+                        textEl.setAttribute('dominant-baseline', 'middle');
+                        textEl.setAttribute('fill', 'var(--circle-text)');
+                        textEl.setAttribute('font-size', '14');
+                        textEl.setAttribute('font-family', 'Inter');
+                        textEl.textContent = `C${circle.id}`;
+                        svg.appendChild(textEl);
                     });
                 }
                 
+                // Render tangent labels (complete version)
                 if (globalShowTangentLabels) {
                     const drawTangentPointAndLine = (tangent, labelP1, labelP2, color) => {
-                         if (!tangent || !tangent.p1 || !tangent.p2) return;
-                         ctx.beginPath();
-                         ctx.moveTo(tangent.p1.x, tangent.p1.y);
-                         ctx.lineTo(tangent.p2.x, tangent.p2.y);
-                         ctx.strokeStyle = color;
-                         ctx.lineWidth = 1;
-                         ctx.stroke();
-                         ctx.fillStyle = color;
-                         ctx.beginPath(); ctx.arc(tangent.p1.x, tangent.p1.y, 3, 0, Math.PI * 2); ctx.fill();
-                         ctx.beginPath(); ctx.arc(tangent.p2.x, tangent.p2.y, 3, 0, Math.PI * 2); ctx.fill();
-                         ctx.font = '11px Inter';
-                         ctx.fillStyle = 'yellow';
-                         ctx.fillText(labelP1, tangent.p1.x + 5, tangent.p1.y - 5);
-                         ctx.fillText(labelP2, tangent.p2.x + 5, tangent.p2.y - 5);
+                        if (!tangent || !tangent.p1 || !tangent.p2) return;
+                        
+                        // Draw line
+                        const line = document.createElementNS(svgNS, 'line');
+                        line.classList.add('helper-element');
+                        line.setAttribute('x1', tangent.p1.x + translateX);
+                        line.setAttribute('y1', tangent.p1.y + translateY);
+                        line.setAttribute('x2', tangent.p2.x + translateX);
+                        line.setAttribute('y2', tangent.p2.y + translateY);
+                        line.setAttribute('stroke', color);
+                        line.setAttribute('stroke-width', '1');
+                        svg.appendChild(line);
+                        
+                        // Draw points
+                        const point1 = document.createElementNS(svgNS, 'circle');
+                        point1.classList.add('helper-element');
+                        point1.setAttribute('cx', tangent.p1.x + translateX);
+                        point1.setAttribute('cy', tangent.p1.y + translateY);
+                        point1.setAttribute('r', '3');
+                        point1.setAttribute('fill', color);
+                        svg.appendChild(point1);
+                        
+                        const point2 = document.createElementNS(svgNS, 'circle');
+                        point2.classList.add('helper-element');
+                        point2.setAttribute('cx', tangent.p2.x + translateX);
+                        point2.setAttribute('cy', tangent.p2.y + translateY);
+                        point2.setAttribute('r', '3');
+                        point2.setAttribute('fill', color);
+                        svg.appendChild(point2);
+                        
+                        // Draw labels
+                        const label1 = document.createElementNS(svgNS, 'text');
+                        label1.classList.add('helper-element');
+                        label1.setAttribute('x', tangent.p1.x + translateX + 5);
+                        label1.setAttribute('y', tangent.p1.y + translateY - 5);
+                        label1.setAttribute('fill', 'yellow');
+                        label1.setAttribute('font-size', '11');
+                        label1.setAttribute('font-family', 'Inter');
+                        label1.textContent = labelP1;
+                        svg.appendChild(label1);
+                        
+                        const label2 = document.createElementNS(svgNS, 'text');
+                        label2.classList.add('helper-element');
+                        label2.setAttribute('x', tangent.p2.x + translateX + 5);
+                        label2.setAttribute('y', tangent.p2.y + translateY - 5);
+                        label2.setAttribute('fill', 'yellow');
+                        label2.setAttribute('font-size', '11');
+                        label2.setAttribute('font-family', 'Inter');
+                        label2.textContent = labelP2;
+                        svg.appendChild(label2);
                     };
 
                     const circles = activeGroup.circlesData;
@@ -596,6 +676,7 @@
                         const c_id = c_curr.id;
                         const n_id = c_next.id;
 
+                        // Outer tangents
                         const outerT = calculateOuterTangents(c_curr.center, c_curr.radius, c_next.center, c_next.radius);
                         if (outerT.length >= 2) {
                             const p1 = isLeft(outerT[0].p1, outerT[0].p2, c_curr.center) > 0 ? outerT[0] : outerT[1];
@@ -604,49 +685,59 @@
                             drawTangentPointAndLine(p2, `P2(${c_id})`, `P2_dest(${n_id})`, 'rgba(255, 0, 255, 0.7)');
                         }
 
+                        // Inner tangents
                         const innerT = calculateInnerTangents(c_curr.center, c_curr.radius, c_next.center, c_next.radius);
                         if (innerT.length >= 2) {
                             const x1 = isLeft(innerT[0].p1, innerT[0].p2, c_curr.center) > 0 ? innerT[0] : innerT[1];
                             const x2 = isLeft(innerT[0].p1, innerT[0].p2, c_curr.center) > 0 ? innerT[1] : innerT[0];
-                             drawTangentPointAndLine(x1, `X1(${c_id})`, `X1_dest(${n_id})`, 'rgba(0, 255, 0, 0.7)');
-                             drawTangentPointAndLine(x2, `X2(${c_id})`, `X2_dest(${n_id})`, 'rgba(255, 165, 0, 0.7)');
+                            drawTangentPointAndLine(x1, `X1(${c_id})`, `X1_dest(${n_id})`, 'rgba(0, 255, 0, 0.7)');
+                            drawTangentPointAndLine(x2, `X2(${c_id})`, `X2_dest(${n_id})`, 'rgba(255, 165, 0, 0.7)');
                         }
                     }
                 }
-                
-                ctx.restore();
+            }
+            
+            // Render reference SVG in front if toggle is enabled
+            if (referenceInFront) {
+                renderReference();
             }
 
-            ctx.restore();
             globalRenderId = requestAnimationFrame(render);
         }
 
         // --- Event Handling ---
         function getMouseToVirtualPos(e) {
-            const rect = canvas.getBoundingClientRect();
-            const canvasContainer = document.getElementById('canvasContainer');
-            const mouseX = e.clientX - rect.left + canvasContainer.scrollLeft - PADDING;
-            const mouseY = e.clientY - rect.top - PADDING;
+            const rect = svg.getBoundingClientRect();
+            const svgContainer = document.getElementById('svgContainer');
+            
+            // Convert screen coordinates to SVG coordinates
+            const svgX = (e.clientX - rect.left + svgContainer.scrollLeft) * (svg.viewBox.baseVal.width / rect.width);
+            const svgY = (e.clientY - rect.top) * (svg.viewBox.baseVal.height / rect.height);
             
             const group = circleGroups[activeGroupId];
             if (!group) return { group: null, pos: null };
             
-            const groupCanvasX = group.id * (CLIP_SIZE + GROUP_GAP);
-            const groupCanvasY = (canvas.height - CLIP_SIZE - 2 * PADDING) / 2;
+            const groupX = basePadding + group.id * (baseClipSize + baseGroupGap);
+            const groupY = basePadding;
 
-            const localCanvasX = mouseX - groupCanvasX;
-            const localCanvasY = mouseY - groupCanvasY;
+            // Convert from SVG coordinates to local group coordinates
+            const localX = svgX - groupX;
+            const localY = svgY - groupY;
 
-            const virtualClipX = (VIRTUAL_WIDTH - CLIP_SIZE) / 2;
-            const virtualClipY = (1000 - CLIP_SIZE) / 2;
+            // Convert to virtual coordinates (reverse the transform)
+            const virtualCenterX = VIRTUAL_WIDTH / 2;
+            const virtualCenterY = 1000 / 2;
 
-            const virtualX = localCanvasX + virtualClipX;
-            const virtualY = localCanvasY + virtualClipY;
+            const clipCenterX = baseClipSize / 2;
+            const clipCenterY = baseClipSize / 2;
+            
+            const virtualX = localX + virtualCenterX - clipCenterX;
+            const virtualY = localY + virtualCenterY - clipCenterY;
             
             return { group, pos: point(virtualX, virtualY) };
         }
 
-        canvas.addEventListener('mousedown', (e) => {
+        svg.addEventListener('mousedown', (e) => {
             const { group, pos } = getMouseToVirtualPos(e);
             if (!group || isPlaying || group.id !== activeGroupId) return;
                 
@@ -662,7 +753,7 @@
             }
         });
 
-        canvas.addEventListener('mousemove', (e) => {
+        svg.addEventListener('mousemove', (e) => {
             const group = circleGroups[activeGroupId];
             if (!group || !group.activeItem || isPlaying) return;
             
@@ -672,11 +763,13 @@
             }
         });
 
-        canvas.addEventListener('mouseup', () => { if (circleGroups[activeGroupId]) circleGroups[activeGroupId].activeItem = null; });
-        canvas.addEventListener('mouseleave', () => { if (circleGroups[activeGroupId]) circleGroups[activeGroupId].activeItem = null; });
+        svg.addEventListener('mouseup', () => { if (circleGroups[activeGroupId]) circleGroups[activeGroupId].activeItem = null; });
+        svg.addEventListener('mouseleave', () => { if (circleGroups[activeGroupId]) circleGroups[activeGroupId].activeItem = null; });
         
         document.addEventListener('keydown', function(event) {
             const isTyping = document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT';
+            
+            // Group selection shortcuts
             if (!isTyping && event.key >= '1' && event.key <= String(NUM_GROUPS)) {
                 if(isPlaying) return;
                 const newGroupId = parseInt(event.key, 10) - 1;
@@ -685,6 +778,51 @@
                     event.preventDefault();
                 }
                 return;
+            }
+            
+            // Toggle shortcuts
+            if (!isTyping) {
+                switch(event.key.toLowerCase()) {
+                    case 'd':
+                        // Toggle dark mode
+                        const darkModeToggle = document.getElementById('darkModeToggle');
+                        if (darkModeToggle) {
+                            darkModeToggle.checked = !darkModeToggle.checked;
+                            darkModeToggle.dispatchEvent(new Event('change'));
+                        }
+                        event.preventDefault();
+                        break;
+                    case 'c':
+                        // Toggle helper circles
+                        const circlesToggle = document.getElementById('showCirclesToggle');
+                        if (circlesToggle) {
+                            circlesToggle.checked = !circlesToggle.checked;
+                            circlesToggle.dispatchEvent(new Event('change'));
+                        }
+                        event.preventDefault();
+                        break;
+                    case 't':
+                        // Toggle tangent labels
+                        const tangentsToggle = document.getElementById('showTangentLabelsToggle');
+                        if (tangentsToggle) {
+                            tangentsToggle.checked = !tangentsToggle.checked;
+                            tangentsToggle.dispatchEvent(new Event('change'));
+                        }
+                        event.preventDefault();
+                        break;
+                    case 'r':
+                        // Toggle reference SVG visibility
+                        if (referenceSvgData) {
+                            referenceOpacity = referenceOpacity > 0 ? 0 : 0.3;
+                            const opacitySlider = document.getElementById('referenceOpacitySlider');
+                            if (opacitySlider) {
+                                opacitySlider.value = referenceOpacity;
+                                opacitySlider.dispatchEvent(new Event('input'));
+                            }
+                        }
+                        event.preventDefault();
+                        break;
+                }
             }
             
             const group = circleGroups[activeGroupId];
@@ -882,25 +1020,16 @@
                     // Parse SVG bounds
                     referenceSvgBounds = parseSvgBounds(svgContent);
                     
-                    // Create image from SVG
+                    // Create data URL from SVG content for direct use in SVG image element
                     const blob = new Blob([svgContent], { type: 'image/svg+xml' });
                     referenceSvgData = URL.createObjectURL(blob);
                     
-                    referenceSvgImage = new Image();
-                    referenceSvgImage.onload = () => {
-                        showToast(`Reference SVG "${referenceFileName}" loaded successfully.`);
-                    };
-                    referenceSvgImage.onerror = () => {
-                        showToast("Error rendering SVG image.", true);
-                        referenceSvgImage = null;
-                        referenceSvgBounds = null;
-                        referenceFileName = null;
-                    };
-                    referenceSvgImage.src = referenceSvgData;
+                    // No need for Image object in SVG rendering - show success message immediately
+                    showToast(`Reference SVG "${referenceFileName}" loaded successfully.`);
                     
                 } catch (error) {
                     showToast(`Error loading SVG: ${error.message}`, true);
-                    referenceSvgImage = null;
+                    referenceSvgData = null;
                     referenceSvgBounds = null;
                     referenceFileName = null;
                 } finally {
@@ -914,7 +1043,6 @@
             if (referenceSvgData) {
                 URL.revokeObjectURL(referenceSvgData);
                 referenceSvgData = null;
-                referenceSvgImage = null;
                 referenceSvgBounds = null;
                 referenceFileName = null;
                 referenceFileHandle = null;
@@ -925,15 +1053,19 @@
         referenceOpacitySlider.addEventListener('input', (e) => {
             referenceOpacity = parseFloat(e.target.value);
         });
+        
+        document.getElementById('referenceFrontToggle').addEventListener('change', (e) => {
+            referenceInFront = e.target.checked;
+        });
 
         document.getElementById('downloadSvgButton').addEventListener('click', async () => {
-            const svgWidth = (NUM_GROUPS * CLIP_SIZE) + ((NUM_GROUPS - 1) * GROUP_GAP);
-            const svgHeight = CLIP_SIZE;
-            const virtualClipX = (VIRTUAL_WIDTH - CLIP_SIZE) / 2;
-            const virtualClipY = (1000 - CLIP_SIZE) / 2;
+            const svgWidth = (NUM_GROUPS * baseClipSize) + ((NUM_GROUPS - 1) * baseGroupGap);
+            const svgHeight = baseClipSize;
+            const virtualClipX = (VIRTUAL_WIDTH - baseClipSize) / 2;
+            const virtualClipY = (1000 - baseClipSize) / 2;
             let paths = '';
             circleGroups.forEach(group => {
-                const groupX = group.id * (CLIP_SIZE + GROUP_GAP);
+                const groupX = group.id * (baseClipSize + baseGroupGap);
                 const pathData = getCustomShapePathData(group.circlesData, group.id);
                 if (pathData) {
                     paths += `<g transform="translate(${groupX}, 0)" clip-path="url(#group-clip-${group.id})">\n    <path d="${pathData}" fill="black" stroke="none" transform="translate(${-virtualClipX}, ${-virtualClipY})"/>\n  </g>\n`;
@@ -941,7 +1073,7 @@
             });
             let clipPaths = '';
              circleGroups.forEach(group => {
-                clipPaths += `<clipPath id="group-clip-${group.id}">\n      <rect width="${CLIP_SIZE}" height="${CLIP_SIZE}" />\n    </clipPath>\n`
+                clipPaths += `<clipPath id="group-clip-${group.id}">\n      <rect width="${baseClipSize}" height="${baseClipSize}" />\n    </clipPath>\n`
              });
             const svgContent = `<svg xmlns="http://www.w3.org/2000/svg" width="${svgWidth}" height="${svgHeight}" viewBox="0 0 ${svgWidth} ${svgHeight}"><defs>${clipPaths}</defs>${paths}</svg>`;
             
@@ -1123,16 +1255,16 @@
                 showToast("No frames recorded.", true);
                 return;
             }
-             const svgWidth = (NUM_GROUPS * CLIP_SIZE) + ((NUM_GROUPS - 1) * GROUP_GAP);
-             const svgHeight = CLIP_SIZE;
-             const virtualClipX = (VIRTUAL_WIDTH - CLIP_SIZE) / 2;
-             const virtualClipY = (1000 - CLIP_SIZE) / 2;
+             const svgWidth = (NUM_GROUPS * baseClipSize) + ((NUM_GROUPS - 1) * baseGroupGap);
+             const svgHeight = baseClipSize;
+             const virtualClipX = (VIRTUAL_WIDTH - baseClipSize) / 2;
+             const virtualClipY = (1000 - baseClipSize) / 2;
              
              let paths = '';
              let clipPaths = '';
 
              for(let i=0; i<NUM_GROUPS; i++){
-                const groupX = i * (CLIP_SIZE + GROUP_GAP);
+                const groupX = i * (baseClipSize + baseGroupGap);
                 const firstPathData = animationFrames[0].paths[i] || getCustomShapePathData(circleGroups[i].circlesData, i);
                 const pathValues = animationFrames.map(frame => frame.paths[i] || firstPathData).join(';');
                 
@@ -1141,7 +1273,7 @@
             <animate attributeName="d" dur="${totalAnimationTime / 1000}s" values="${pathValues}" repeatCount="indefinite" />
         </path>
     </g>\n`;
-                 clipPaths += `<clipPath id="group-clip-${i}"><rect width="${CLIP_SIZE}" height="${CLIP_SIZE}" /></clipPath>\n`;
+                 clipPaths += `<clipPath id="group-clip-${i}"><rect width="${baseClipSize}" height="${baseClipSize}" /></clipPath>\n`;
              }
 
              const svgContent = `<svg xmlns="http://www.w3.org/2000/svg" width="${svgWidth}" height="${svgHeight}" viewBox="0 0 ${svgWidth} ${svgHeight}">
@@ -1158,10 +1290,80 @@
              }
         }
 
+        // --- SVG Setup ---
+        function setupSVG() {
+            const svgWidth = NUM_GROUPS * (baseClipSize + baseGroupGap) - baseGroupGap + 2 * basePadding;
+            const svgHeight = baseClipSize + 2 * basePadding;
+            
+            svg.setAttribute('viewBox', `0 0 ${svgWidth} ${svgHeight}`);
+            svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+            svg.style.width = '90vw';
+            svg.style.height = 'auto';
+            svg.style.maxHeight = '70vh';
+            
+            // Create defs section for clip paths
+            const defs = document.createElementNS(svgNS, 'defs');
+            svg.appendChild(defs);
+            
+            // Create groups for each logo section
+            for (let i = 0; i < NUM_GROUPS; i++) {
+                // Create clipping path in defs
+                const clipPath = document.createElementNS(svgNS, 'clipPath');
+                clipPath.id = `clip-${i}`;
+                const clipRect = document.createElementNS(svgNS, 'rect');
+                const groupX = basePadding + i * (baseClipSize + baseGroupGap);
+                
+                // Clip rectangle needs to be in the shape's coordinate system (before transform)
+                const virtualCenterX = VIRTUAL_WIDTH / 2; // 500
+                const virtualCenterY = 1000 / 2; // 500
+                
+                // Calculate clip area in virtual coordinates
+                const clipLeft = virtualCenterX - baseClipSize / 2;
+                const clipTop = virtualCenterY - baseClipSize / 2;
+                
+                clipRect.setAttribute('x', clipLeft);
+                clipRect.setAttribute('y', clipTop);
+                clipRect.setAttribute('width', baseClipSize);
+                clipRect.setAttribute('height', baseClipSize);
+                clipPath.appendChild(clipRect);
+                defs.appendChild(clipPath);
+                
+                // Create group
+                const group = document.createElementNS(svgNS, 'g');
+                group.id = `group-${i}`;
+                group.setAttribute('data-group-id', i);
+                
+                // Create path element for the shape with clipping
+                const path = document.createElementNS(svgNS, 'path');
+                path.id = `path-${i}`;
+                path.setAttribute('clip-path', `url(#clip-${i})`);
+                path.setAttribute('fill', 'var(--shape-fill)');
+                path.setAttribute('d', 'M 0,0'); // Default path to avoid empty
+                
+                // Create group border for active indication (positioned outside the clip area)
+                const border = document.createElementNS(svgNS, 'rect');
+                border.id = `border-${i}`;
+                border.setAttribute('x', groupX - 2);
+                border.setAttribute('y', basePadding - 2);
+                border.setAttribute('width', baseClipSize + 4);
+                border.setAttribute('height', baseClipSize + 4);
+                border.setAttribute('fill', 'none');
+                border.setAttribute('stroke', 'transparent');
+                border.setAttribute('stroke-width', '4');
+                
+                group.appendChild(path);
+                svg.appendChild(group);
+                svg.appendChild(border);
+            }
+        }
+
         // --- Initial Setup ---
         function init() {
-            canvas.width = (NUM_GROUPS * CLIP_SIZE) + ((NUM_GROUPS - 1) * GROUP_GAP) + (2 * PADDING);
-            canvas.height = CLIP_SIZE + (2 * PADDING);
+            setupSVG();
+            
+            // Set initial theme
+            document.documentElement.setAttribute('data-theme', isDarkMode ? 'dark' : 'light');
+            
             for (let i = 0; i < NUM_GROUPS; i++) {
                 circleGroups.push(createCircleGroup(i));
             }
