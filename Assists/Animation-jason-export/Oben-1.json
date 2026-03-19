@@ -1,0 +1,1021 @@
+{
+  "circleGroups": [
+    {
+      "name": "NSYNK logo_v_00006",
+      "data": [
+        {
+          "id": 0,
+          "circlesData": [
+            {
+              "id": 0,
+              "center": {
+                "x": 371,
+                "y": 652
+              },
+              "radius": 40,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 1,
+              "center": {
+                "x": 445,
+                "y": 315
+              },
+              "radius": 89,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 2,
+              "center": {
+                "x": 551,
+                "y": 550
+              },
+              "radius": 50,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 3,
+              "center": {
+                "x": 628,
+                "y": 355
+              },
+              "radius": 40,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 4,
+              "center": {
+                "x": 565,
+                "y": 687
+              },
+              "radius": 75,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 5,
+              "center": {
+                "x": 437,
+                "y": 537
+              },
+              "radius": 30,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            }
+          ],
+          "activeItem": null,
+          "dragOffset": {
+            "x": 0,
+            "y": 0
+          },
+          "lastFocusedRadiusControlIndex": 3
+        },
+        {
+          "id": 1,
+          "circlesData": [
+            {
+              "id": 0,
+              "center": {
+                "x": 378,
+                "y": 443
+              },
+              "radius": 75,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 1,
+              "center": {
+                "x": 644,
+                "y": 376
+              },
+              "radius": 40,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 2,
+              "center": {
+                "x": 535,
+                "y": 437
+              },
+              "radius": 36,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 3,
+              "center": {
+                "x": 702,
+                "y": 554
+              },
+              "radius": 97,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 4,
+              "center": {
+                "x": 342,
+                "y": 634
+              },
+              "radius": 47,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 5,
+              "center": {
+                "x": 549,
+                "y": 549
+              },
+              "radius": 50,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            }
+          ],
+          "activeItem": null,
+          "dragOffset": {
+            "x": 0,
+            "y": 0
+          },
+          "lastFocusedRadiusControlIndex": 0
+        },
+        {
+          "id": 2,
+          "circlesData": [
+            {
+              "id": 0,
+              "center": {
+                "x": 379,
+                "y": 359
+              },
+              "radius": 75,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 1,
+              "center": {
+                "x": 525,
+                "y": 501
+              },
+              "radius": 50,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 2,
+              "center": {
+                "x": 621,
+                "y": 301
+              },
+              "radius": 80,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 3,
+              "center": {
+                "x": 627,
+                "y": 581
+              },
+              "radius": 50,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 4,
+              "center": {
+                "x": 477,
+                "y": 670
+              },
+              "radius": 45,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 5,
+              "center": {
+                "x": 451,
+                "y": 562
+              },
+              "radius": 10,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            }
+          ],
+          "activeItem": null,
+          "dragOffset": {
+            "x": 0,
+            "y": 0
+          },
+          "lastFocusedRadiusControlIndex": 3
+        },
+        {
+          "id": 3,
+          "circlesData": [
+            {
+              "id": 0,
+              "center": {
+                "x": 382,
+                "y": 650
+              },
+              "radius": 40,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 1,
+              "center": {
+                "x": 452,
+                "y": 326
+              },
+              "radius": 85,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 2,
+              "center": {
+                "x": 562,
+                "y": 476
+              },
+              "radius": 36,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 3,
+              "center": {
+                "x": 629,
+                "y": 341
+              },
+              "radius": 40,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 4,
+              "center": {
+                "x": 550,
+                "y": 652
+              },
+              "radius": 72,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 5,
+              "center": {
+                "x": 450,
+                "y": 450
+              },
+              "radius": 42,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            }
+          ],
+          "activeItem": null,
+          "dragOffset": {
+            "x": 0,
+            "y": 0
+          },
+          "lastFocusedRadiusControlIndex": 5
+        },
+        {
+          "id": 4,
+          "circlesData": [
+            {
+              "id": 0,
+              "center": {
+                "x": 419,
+                "y": 664
+              },
+              "radius": 45,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 1,
+              "center": {
+                "x": 415,
+                "y": 324
+              },
+              "radius": 55,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 2,
+              "center": {
+                "x": 464,
+                "y": 460
+              },
+              "radius": 54,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 3,
+              "center": {
+                "x": 669,
+                "y": 342
+              },
+              "radius": 81,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 4,
+              "center": {
+                "x": 551,
+                "y": 543
+              },
+              "radius": 31,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 5,
+              "center": {
+                "x": 645,
+                "y": 644
+              },
+              "radius": 77,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 6,
+              "center": {
+                "x": 465,
+                "y": 590
+              },
+              "radius": 33,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            }
+          ],
+          "activeItem": null,
+          "dragOffset": {
+            "x": 0,
+            "y": 0
+          },
+          "lastFocusedRadiusControlIndex": 6
+        }
+      ]
+    },
+    {
+      "name": "NSYNK logo_v_00019",
+      "data": [
+        {
+          "id": 0,
+          "circlesData": [
+            {
+              "id": 0,
+              "center": {
+                "x": 385.04,
+                "y": 633.831
+              },
+              "radius": 40,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 1,
+              "center": {
+                "x": 449.204,
+                "y": 370.288
+              },
+              "radius": 76,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 2,
+              "center": {
+                "x": 550.194,
+                "y": 574.784
+              },
+              "radius": 25,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 3,
+              "center": {
+                "x": 614.766,
+                "y": 370.91
+              },
+              "radius": 40,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 4,
+              "center": {
+                "x": 551.119,
+                "y": 616.687
+              },
+              "radius": 76,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 5,
+              "center": {
+                "x": 449.612,
+                "y": 425.45
+              },
+              "radius": 25,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            }
+          ],
+          "activeItem": null,
+          "dragOffset": {
+            "x": 0,
+            "y": 0
+          },
+          "lastFocusedRadiusControlIndex": 5
+        },
+        {
+          "id": 1,
+          "circlesData": [
+            {
+              "id": 0,
+              "center": {
+                "x": 374.432,
+                "y": 449.802
+              },
+              "radius": 75,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 1,
+              "center": {
+                "x": 621.881,
+                "y": 384.507
+              },
+              "radius": 40,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 2,
+              "center": {
+                "x": 437.766,
+                "y": 449.791
+              },
+              "radius": 25,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 3,
+              "center": {
+                "x": 645.543,
+                "y": 549.989
+              },
+              "radius": 75,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 4,
+              "center": {
+                "x": 365.965,
+                "y": 622.025
+              },
+              "radius": 47,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 5,
+              "center": {
+                "x": 562.747,
+                "y": 550.014
+              },
+              "radius": 25,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            }
+          ],
+          "activeItem": null,
+          "dragOffset": {
+            "x": 0,
+            "y": 0
+          },
+          "lastFocusedRadiusControlIndex": 3
+        },
+        {
+          "id": 2,
+          "circlesData": [
+            {
+              "id": 0,
+              "center": {
+                "x": 402.906,
+                "y": 375.754
+              },
+              "radius": 72,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 1,
+              "center": {
+                "x": 499.441,
+                "y": 574.448
+              },
+              "radius": 25,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 2,
+              "center": {
+                "x": 597.205,
+                "y": 372.737
+              },
+              "radius": 72,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 3,
+              "center": {
+                "x": 600.067,
+                "y": 526.568
+              },
+              "radius": 25,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 4,
+              "center": {
+                "x": 500,
+                "y": 680.839
+              },
+              "radius": 74,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 5,
+              "center": {
+                "x": 399.602,
+                "y": 523.797
+              },
+              "radius": 25,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            }
+          ],
+          "activeItem": null,
+          "dragOffset": {
+            "x": 0,
+            "y": 0
+          },
+          "lastFocusedRadiusControlIndex": 2
+        },
+        {
+          "id": 3,
+          "circlesData": [
+            {
+              "id": 0,
+              "center": {
+                "x": 384.441,
+                "y": 645.839
+              },
+              "radius": 40,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 1,
+              "center": {
+                "x": 448.499,
+                "y": 372.322
+              },
+              "radius": 76,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 2,
+              "center": {
+                "x": 550.805,
+                "y": 574.236
+              },
+              "radius": 25,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 3,
+              "center": {
+                "x": 615.508,
+                "y": 365.127
+              },
+              "radius": 40,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 4,
+              "center": {
+                "x": 547.06,
+                "y": 664.635
+              },
+              "radius": 72,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 5,
+              "center": {
+                "x": 449.899,
+                "y": 424.502
+              },
+              "radius": 25,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            }
+          ],
+          "activeItem": null,
+          "dragOffset": {
+            "x": 0,
+            "y": 0
+          },
+          "lastFocusedRadiusControlIndex": 3
+        },
+        {
+          "id": 4,
+          "circlesData": [
+            {
+              "id": 0,
+              "center": {
+                "x": 384.762,
+                "y": 652.771
+              },
+              "radius": 40,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 1,
+              "center": {
+                "x": 429.169,
+                "y": 321.161
+              },
+              "radius": 82,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 2,
+              "center": {
+                "x": 438.154,
+                "y": 499.304
+              },
+              "radius": 25,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 3,
+              "center": {
+                "x": 606.646,
+                "y": 346.33
+              },
+              "radius": 31,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 4,
+              "center": {
+                "x": 549.976,
+                "y": 525.381
+              },
+              "radius": 18,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 5,
+              "center": {
+                "x": 603.67,
+                "y": 694.008
+              },
+              "radius": 130,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 6,
+              "center": {
+                "x": 450.306,
+                "y": 574.966
+              },
+              "radius": 25,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            }
+          ],
+          "activeItem": null,
+          "dragOffset": {
+            "x": 0,
+            "y": 0
+          },
+          "lastFocusedRadiusControlIndex": 1
+        }
+      ]
+    },
+    {
+      "name": "NSYNK logo_v_00024",
+      "data": [
+        {
+          "id": 0,
+          "circlesData": [
+            {
+              "id": 0,
+              "center": {
+                "x": 362.625,
+                "y": 552.603
+              },
+              "radius": 73,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 1,
+              "center": {
+                "x": 449.131,
+                "y": 409.353
+              },
+              "radius": 94,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 2,
+              "center": {
+                "x": 562.424,
+                "y": 563.318
+              },
+              "radius": 49,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 3,
+              "center": {
+                "x": 626.232,
+                "y": 437.41
+              },
+              "radius": 63,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 4,
+              "center": {
+                "x": 551.119,
+                "y": 681.658
+              },
+              "radius": 76,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 5,
+              "center": {
+                "x": 438.146,
+                "y": 411.351
+              },
+              "radius": 24,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            }
+          ],
+          "activeItem": null,
+          "dragOffset": {
+            "x": 0,
+            "y": 0
+          },
+          "lastFocusedRadiusControlIndex": 0
+        },
+        {
+          "id": 1,
+          "circlesData": [
+            {
+              "id": 0,
+              "center": {
+                "x": 344.593,
+                "y": 425.488
+              },
+              "radius": 75,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 1,
+              "center": {
+                "x": 563.307,
+                "y": 362.403
+              },
+              "radius": 62,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 2,
+              "center": {
+                "x": 449.923,
+                "y": 449.791
+              },
+              "radius": 62,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 3,
+              "center": {
+                "x": 628.965,
+                "y": 549.989
+              },
+              "radius": 75,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 4,
+              "center": {
+                "x": 423.433,
+                "y": 623.13
+              },
+              "radius": 47,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 5,
+              "center": {
+                "x": 537.328,
+                "y": 586.486
+              },
+              "radius": 25,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            }
+          ],
+          "activeItem": null,
+          "dragOffset": {
+            "x": 0,
+            "y": 0
+          },
+          "lastFocusedRadiusControlIndex": 4
+        },
+        {
+          "id": 2,
+          "circlesData": [
+            {
+              "id": 0,
+              "center": {
+                "x": 391.854,
+                "y": 392.332
+              },
+              "radius": 62,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 1,
+              "center": {
+                "x": 538.122,
+                "y": 461.718
+              },
+              "radius": 25,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 2,
+              "center": {
+                "x": 624.834,
+                "y": 437.944
+              },
+              "radius": 62,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 3,
+              "center": {
+                "x": 657.536,
+                "y": 524.358
+              },
+              "radius": 25,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 4,
+              "center": {
+                "x": 437.006,
+                "y": 611.212
+              },
+              "radius": 62,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 5,
+              "center": {
+                "x": 524.486,
+                "y": 538.165
+              },
+              "radius": 37,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            }
+          ],
+          "activeItem": null,
+          "dragOffset": {
+            "x": 0,
+            "y": 0
+          },
+          "lastFocusedRadiusControlIndex": 3
+        },
+        {
+          "id": 3,
+          "circlesData": [
+            {
+              "id": 0,
+              "center": {
+                "x": 380.02,
+                "y": 580.633
+              },
+              "radius": 44,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 1,
+              "center": {
+                "x": 426.396,
+                "y": 459.632
+              },
+              "radius": 85,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 2,
+              "center": {
+                "x": 550.805,
+                "y": 563.184
+              },
+              "radius": 56,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 3,
+              "center": {
+                "x": 627.665,
+                "y": 439.175
+              },
+              "radius": 64,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 4,
+              "center": {
+                "x": 564.743,
+                "y": 611.586
+              },
+              "radius": 72,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 5,
+              "center": {
+                "x": 425.585,
+                "y": 451.026
+              },
+              "radius": 32,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            }
+          ],
+          "activeItem": null,
+          "dragOffset": {
+            "x": 0,
+            "y": 0
+          },
+          "lastFocusedRadiusControlIndex": 3
+        },
+        {
+          "id": 4,
+          "circlesData": [
+            {
+              "id": 0,
+              "center": {
+                "x": 374.815,
+                "y": 575.408
+              },
+              "radius": 50,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 1,
+              "center": {
+                "x": 394.909,
+                "y": 299.057
+              },
+              "radius": 82,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 2,
+              "center": {
+                "x": 449.206,
+                "y": 425.257
+              },
+              "radius": 49,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 3,
+              "center": {
+                "x": 563.544,
+                "y": 372.855
+              },
+              "radius": 62,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 4,
+              "center": {
+                "x": 537.819,
+                "y": 513.224
+              },
+              "radius": 50,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 5,
+              "center": {
+                "x": 600.354,
+                "y": 598.962
+              },
+              "radius": 50,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            },
+            {
+              "id": 6,
+              "center": {
+                "x": 412.73,
+                "y": 499.813
+              },
+              "radius": 13,
+              "fillColor": "rgba(255, 255, 255, 0.8)"
+            }
+          ],
+          "activeItem": null,
+          "dragOffset": {
+            "x": 0,
+            "y": 0
+          },
+          "lastFocusedRadiusControlIndex": 2
+        }
+      ]
+    }
+  ]
+}
