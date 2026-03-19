@@ -7,7 +7,10 @@
       "Bash(for file in LogoSVGs/NSYNK_logo_v_*_circlegroups.json)",
       "Bash(cat:*)",
       "Bash(done)",
-      "Bash(python3:*)"
+      "Bash(python3:*)",
+      "Bash(sudo dscacheutil:*)",
+      "Bash(sudo killall:*)",
+      "Bash(git config:*)"
     ],
     "deny": [],
     "ask": []
