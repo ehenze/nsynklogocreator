@@ -194,6 +194,7 @@
                                 <input type="checkbox" id="mouseProximityToggle" checked class="h-5 w-5 text-indigo-500 focus:ring-indigo-500 rounded">
                                 <label for="mouseProximityToggle" class="ml-3 text-sm font-medium">Mouse Proximity Mode</label>
                             </div>
+                            <button id="exportJsonButton" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Export Full Animation as JSON</button>
                         </div>
                     </div>
                     
@@ -289,6 +290,24 @@
             easeOutCubic: t => 1 - Math.pow(1 - t, 3),
             easeInOutCubic: t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
         };
+
+        // Helper function to generate filename
+        function generateFileName(baseName, extension) {
+            return `${baseName}.${extension}`;
+        }
+
+        // Helper function to create download
+        async function downloadFile(content, filename, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            
+            // Fallback to regular download
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = filename;
+            a.click();
+            URL.revokeObjectURL(a.href);
+            return false; // Used fallback
+        }
 
         // --- Path Calculation Functions (from original) ---
         function calculateOuterTangents(c1_center, r1, c2_center, r2) {
@@ -552,20 +571,41 @@
 
         // --- Loading Functions ---
         async function loadAllStates() {
-            console.log('Loading static embedded states...');
+            console.log('Loading states from external JSON files...');
             
             loadedStates = [];
             
-            // Load static embedded data
-            staticStates.forEach(state => {
-                loadedStates.push({
-                    name: state.name,
-                    data: state.data
-                });
-                console.log(`✓ Loaded: ${state.name}`);
-            });
+            // List of JSON files to load
+            const filesToLoad = [
+                'NSYNK_logo_v_00004_circlegroups.json',
+                'NSYNK_logo_v_00005_circlegroups.json',
+                'NSYNK_logo_v_00006_circlegroups.json'
+            ];
+            
+            for (const filename of filesToLoad) {
+                try {
+                    const response = await fetch(`LogoSVGs/${filename}`);
+                    if (!response.ok) {
+                        console.warn(`Failed to load ${filename}: ${response.status}`);
+                        continue;
+                    }
+                    
+                    const jsonData = await response.json();
+                    if (jsonData.circleGroups && Array.isArray(jsonData.circleGroups)) {
+                        loadedStates.push({
+                            name: filename.replace('_circlegroups.json', '').replace('_', ' '),
+                            data: jsonData.circleGroups
+                        });
+                        console.log(`✓ Loaded: ${filename}`);
+                    } else {
+                        console.warn(`Invalid format in ${filename}`);
+                    }
+                } catch (error) {
+                    console.warn(`Error loading ${filename}:`, error);
+                }
+            }
 
-            console.log(`Loaded ${loadedStates.length} embedded logo variations`);
+            console.log(`Loaded ${loadedStates.length} logo variations from external files`);
 
             if (loadedStates.length > 0) {
                 currentStateIndex = 0;
@@ -863,6 +903,30 @@
                     // Update the current state indices to match the playback position
                     groupCurrentStateIndices[i] = Math.floor(groupPlaybackPosition[i]) % loadedStates.length;
                 }
+            }
+        });
+
+        // --- EXPORT JSON BUTTON ---
+        document.getElementById('exportJsonButton').addEventListener('click', async () => {
+            if (loadedStates.length === 0) {
+                showToast('No animation states loaded to export.', true);
+                return;
+            }
+
+            const exportData = {
+                circleGroups: loadedStates.map(state => ({
+                    name: state.name,
+                    data: state.data
+                }))
+            };
+
+            const filename = generateFileName('full_animation', 'json');
+            const savedToDir = await downloadFile(JSON.stringify(exportData, null, 2), filename, 'application/json');
+
+            if (savedToDir) {
+                showToast(`Full animation exported as "${filename}" to reference directory.`);
+            } else {
+                showToast(`Full animation exported as "${filename}".`);
             }
         });
 
