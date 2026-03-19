@@ -520,6 +520,18 @@
                             data: jsonData.circleGroups
                         });
                         console.log(`✓ Loaded: ${filename}`);
+                    } else if (jsonData.groups && Array.isArray(jsonData.groups) && jsonData.groups.length === NUM_GROUPS) {
+                        // Neues Format: groups[5][states] -> konvertiere zu states[groups]
+                        const numStates = jsonData.groups[0].length;
+                        const data = [];
+                        for (let stateIndex = 0; stateIndex < numStates; stateIndex++) {
+                            data.push(jsonData.groups.map(group => group[stateIndex] || []));
+                        }
+                        loadedStates.push({
+                            name: filename.replace('.json', ''),
+                            data: data
+                        });
+                        console.log(`✓ Loaded (new format): ${filename}`);
                     } else {
                         console.warn(`Invalid format in ${filename}`);
                     }
@@ -616,6 +628,18 @@
                                 data: jsonData.circleGroups
                             });
                             console.log(`✓ Loaded: ${name}`);
+                        } else if (jsonData.groups && Array.isArray(jsonData.groups) && jsonData.groups.length === NUM_GROUPS) {
+                            // Neues Format: groups[5][states] -> konvertiere zu states[groups]
+                            const numStates = jsonData.groups[0].length;
+                            const data = [];
+                            for (let stateIndex = 0; stateIndex < numStates; stateIndex++) {
+                                data.push(jsonData.groups.map(group => group[stateIndex] || []));
+                            }
+                            loadedStates.push({
+                                name: name.replace('.json', ''),
+                                data: data
+                            });
+                            console.log(`✓ Loaded (new format): ${name}`);
                         } else {
                             console.warn(`Invalid format in ${name}`);
                         }
@@ -941,19 +965,22 @@
             }
 
             const exportData = {
-                circleGroups: loadedStates.map(state => ({
-                    name: state.name,
-                    data: state.data
-                }))
+                groups: []
             };
 
-            const filename = generateFileName('full_animation', 'json');
+            // Strukturiere die Daten pro Gruppe: jede Gruppe enthält die Kreise über alle Zustände
+            for (let groupIndex = 0; groupIndex < NUM_GROUPS; groupIndex++) {
+                const groupStates = loadedStates.map(state => state.data[groupIndex] || []);
+                exportData.groups.push(groupStates);
+            }
+
+            const filename = generateFileName('circle_movements', 'json');
             const savedToDir = await downloadFile(JSON.stringify(exportData, null, 2), filename, 'application/json');
 
             if (savedToDir) {
-                showToast(`Full animation exported as "${filename}" to reference directory.`);
+                showToast(`Circle movements exported as "${filename}" to reference directory.`);
             } else {
-                showToast(`Full animation exported as "${filename}".`);
+                showToast(`Circle movements exported as "${filename}".`);
             }
         });
 
