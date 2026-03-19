@@ -194,6 +194,17 @@
                                 <input type="checkbox" id="mouseProximityToggle" checked class="h-5 w-5 text-indigo-500 focus:ring-indigo-500 rounded">
                                 <label for="mouseProximityToggle" class="ml-3 text-sm font-medium">Mouse Proximity Mode</label>
                             </div>
+                            
+                            <!-- Data Folder Selection -->
+                            <div class="space-y-2">
+                                <label class="text-sm font-medium">Data Folder:</label>
+                                <div class="flex space-x-2">
+                                    <input type="text" id="dataFolderPath" value="No folder selected" readonly class="flex-1 rounded-md p-1 text-sm bg-gray-700 text-gray-300" style="background-color: var(--bg-secondary); border: 1px solid var(--border-color); color: var(--text-primary);">
+                                    <button id="selectFolderButton" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-1 px-3 rounded-lg transition duration-300 text-sm">Select Folder</button>
+                                </div>
+                                <button id="loadDataButton" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300" disabled>Load Animation Data</button>
+                            </div>
+                            
                             <button id="exportJsonButton" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Export Full Animation as JSON</button>
                         </div>
                     </div>
@@ -227,6 +238,9 @@
         const baseClipSize = 250;
         const baseGroupGap = 25;
         const basePadding = 50;
+
+        // --- Data folder management ---
+        let selectedDirectoryHandle = null;
 
         // --- Global State ---
         let loadedStates = [];
@@ -457,9 +471,9 @@
                 rules = [
                     { tangent: 'X1', sweep: 1 },
                     { tangent: 'X2', sweep: 0 },
-                    { tangent: 'X1', sweep: 1 },
-                    { tangent: 'X2', sweep: 0 },
-                    { tangent: 'X1', sweep: 1 },
+                    { tangent: 'X1', sweep: 1 }, //1
+                    { tangent: 'X2', sweep: 0 }, //neine
+                    { tangent: 'X1', sweep: 1 }, //1
                     { tangent: 'X2', sweep: 0 },
                 ];
             } else if (groupId === 4) {
@@ -571,62 +585,75 @@
 
         // --- Loading Functions ---
         async function loadAllStates() {
-            console.log('Loading states from external JSON files...');
-            
-            loadedStates = [];
-            
-            // List of JSON files to load
-            const filesToLoad = [
-                'NSYNK_logo_v_00004_circlegroups.json',
-                'NSYNK_logo_v_00005_circlegroups.json',
-                'NSYNK_logo_v_00006_circlegroups.json'
-            ];
-            
-            for (const filename of filesToLoad) {
-                try {
-                    const response = await fetch(`LogoSVGs/${filename}`);
-                    if (!response.ok) {
-                        console.warn(`Failed to load ${filename}: ${response.status}`);
-                        continue;
-                    }
-                    
-                    const jsonData = await response.json();
-                    if (jsonData.circleGroups && Array.isArray(jsonData.circleGroups)) {
-                        loadedStates.push({
-                            name: filename.replace('_circlegroups.json', '').replace('_', ' '),
-                            data: jsonData.circleGroups
-                        });
-                        console.log(`✓ Loaded: ${filename}`);
-                    } else {
-                        console.warn(`Invalid format in ${filename}`);
-                    }
-                } catch (error) {
-                    console.warn(`Error loading ${filename}:`, error);
-                }
+            if (!selectedDirectoryHandle) {
+                showToast('No folder selected. Please select a data folder first.', true);
+                return;
             }
 
-            console.log(`Loaded ${loadedStates.length} logo variations from external files`);
+            console.log('Loading states from selected folder...');
+            loadedStates = [];
 
-            if (loadedStates.length > 0) {
-                currentStateIndex = 0;
-                initializeGroupStates();
-                setCurrentState(0);
-                
-                // Set initial theme
-                document.documentElement.setAttribute('data-theme', isDarkMode ? 'dark' : 'light');
-                
-                // Initialize proximity mode if enabled
-                if (mouseProximityMode) {
-                    for (let i = 0; i < NUM_GROUPS; i++) {
-                        groupPlaybackPosition[i] = groupCurrentStateIndices[i];
+            try {
+                // Get all files in the selected directory
+                const fileHandles = [];
+                for await (const [name, handle] of selectedDirectoryHandle.entries()) {
+                    if (name.endsWith('.json') && handle.kind === 'file') {
+                        fileHandles.push({ name, handle });
                     }
                 }
-                
-                updateUI();
-                updateShuffleUI();
-                showToast(`Loaded ${loadedStates.length} logo variations`);
-            } else {
-                showToast('No embedded states found', true);
+
+                // Sort files by name for consistent loading order
+                fileHandles.sort((a, b) => a.name.localeCompare(b.name));
+
+                for (const { name, handle } of fileHandles) {
+                    try {
+                        const file = await handle.getFile();
+                        const jsonData = JSON.parse(await file.text());
+                        
+                        if (jsonData.circleGroups && Array.isArray(jsonData.circleGroups)) {
+                            loadedStates.push({
+                                name: name.replace('_circlegroups.json', '').replace('_', ' ').replace('.json', ''),
+                                data: jsonData.circleGroups
+                            });
+                            console.log(`✓ Loaded: ${name}`);
+                        } else {
+                            console.warn(`Invalid format in ${name}`);
+                        }
+                    } catch (error) {
+                        console.warn(`Error loading ${name}:`, error);
+                    }
+                }
+
+                console.log(`Loaded ${loadedStates.length} logo variations from selected folder`);
+
+                if (loadedStates.length > 0) {
+                    // Remove initial instruction text
+                    const textElements = svg.querySelectorAll('text');
+                    textElements.forEach(text => text.remove());
+                    
+                    currentStateIndex = 0;
+                    initializeGroupStates();
+                    setCurrentState(0);
+                    
+                    // Set initial theme
+                    document.documentElement.setAttribute('data-theme', isDarkMode ? 'dark' : 'light');
+                    
+                    // Initialize proximity mode if enabled
+                    if (mouseProximityMode) {
+                        for (let i = 0; i < NUM_GROUPS; i++) {
+                            groupPlaybackPosition[i] = groupCurrentStateIndices[i];
+                        }
+                    }
+                    
+                    updateUI();
+                    updateShuffleUI();
+                    showToast(`Loaded ${loadedStates.length} animation states from folder`);
+                } else {
+                    showToast('No valid JSON files found in selected folder', true);
+                }
+            } catch (error) {
+                console.error('Error accessing folder:', error);
+                showToast(`Error loading folder: ${error.message}`, true);
             }
         }
 
@@ -928,6 +955,34 @@
             } else {
                 showToast(`Full animation exported as "${filename}".`);
             }
+        });
+
+        // --- SELECT FOLDER BUTTON ---
+        document.getElementById('selectFolderButton').addEventListener('click', async () => {
+            try {
+                if ('showDirectoryPicker' in window) {
+                    selectedDirectoryHandle = await window.showDirectoryPicker();
+                    document.getElementById('dataFolderPath').value = selectedDirectoryHandle.name;
+                    document.getElementById('loadDataButton').disabled = false;
+                    showToast(`Folder "${selectedDirectoryHandle.name}" selected. Click "Load Animation Data" to load the files.`);
+                } else {
+                    showToast('Folder selection is not supported in this browser. Please use Chrome, Edge, or another Chromium-based browser.', true);
+                }
+            } catch (error) {
+                if (error.name !== 'AbortError') {
+                    console.error('Error selecting folder:', error);
+                    showToast('Error selecting folder: ' + error.message, true);
+                }
+            }
+        });
+
+        // --- LOAD DATA BUTTON ---
+        document.getElementById('loadDataButton').addEventListener('click', () => {
+            loadAllStates().then(() => {
+                render();
+            }).catch(error => {
+                showToast('Error loading data: ' + error.message, true);
+            });
         });
 
         document.getElementById('proximityRadius').addEventListener('input', (e) => {
@@ -1453,22 +1508,18 @@
         function init() {
             setupSVG();
             
-            console.log('Player initialized with SVG rendering');
+            console.log('Player initialized. Please select a data folder to load animation files.');
             
-            loadAllStates().then(() => {
-                render();
-                if (loadedStates.length === 0) {
-                    const text = document.createElementNS(svgNS, 'text');
-                    text.setAttribute('x', '50%');
-                    text.setAttribute('y', '50%');
-                    text.setAttribute('text-anchor', 'middle');
-                    text.setAttribute('dominant-baseline', 'middle');
-                    text.setAttribute('fill', 'var(--text-primary)');
-                    text.setAttribute('font-size', '24');
-                    text.textContent = 'No logo variations loaded';
-                    svg.appendChild(text);
-                }
-            });
+            // Show initial message
+            const text = document.createElementNS(svgNS, 'text');
+            text.setAttribute('x', '50%');
+            text.setAttribute('y', '50%');
+            text.setAttribute('text-anchor', 'middle');
+            text.setAttribute('dominant-baseline', 'middle');
+            text.setAttribute('fill', 'var(--text-primary)');
+            text.setAttribute('font-size', '18');
+            text.textContent = 'Please select a data folder using the controls below';
+            svg.appendChild(text);
         }
 
         init();
