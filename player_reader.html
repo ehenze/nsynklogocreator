@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NSYNK Logo Reader / Player</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #1a202c;
+            --bg-secondary: #2d3748;
+            --bg-tertiary: #4a5568;
+            --text-primary: #e2e8f0;
+            --text-secondary: #a0aec0;
+            --text-accent: #9f7aea;
+            --border-color: #4a5568;
+            --shape-fill: rgba(237, 242, 247, 0.9);
+        }
+        [data-theme="light"] {
+            --bg-primary: #f7fafc;
+            --bg-secondary: #edf2f7;
+            --bg-tertiary: #e2e8f0;
+            --text-primary: #2d3748;
+            --text-secondary: #4a5568;
+            --text-accent: #6b46c1;
+            --border-color: #cbd5e0;
+            --shape-fill: rgb(0, 0, 255);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        /* --- SVG Display --- */
+        #svgArea {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-secondary);
+            overflow: auto;
+            padding: 16px;
+        }
+        #mainSVG {
+            background: var(--bg-primary);
+            border-radius: 8px;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,.15);
+        }
+
+        /* --- Controls Bar --- */
+        #controls {
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border-color);
+            padding: 12px 20px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .ctrl-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .ctrl-group.separated {
+            border-left: 1px solid var(--border-color);
+            padding-left: 12px;
+        }
+
+        /* Buttons */
+        button {
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            border: none;
+            border-radius: 6px;
+            padding: 6px 14px;
+            cursor: pointer;
+            transition: background .15s;
+            color: #fff;
+        }
+        .btn-play  { background: #38a169; }
+        .btn-play:hover { background: #2f855a; }
+        .btn-nav   { background: #4a5568; }
+        .btn-nav:hover { background: #718096; }
+        .btn-load  { background: #805ad5; }
+        .btn-load:hover { background: #6b46c1; }
+        .btn-folder{ background: #3182ce; }
+        .btn-folder:hover{ background: #2b6cb0; }
+        .btn-export{ background: #dd6b20; }
+        .btn-export:hover{ background: #c05621; }
+        button:disabled { opacity: .4; cursor: default; }
+
+        /* Inputs */
+        .ctrl-input {
+            width: 70px;
+            padding: 4px 6px;
+            border-radius: 4px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 12px;
+            text-align: right;
+        }
+        select.ctrl-input { width: auto; text-align: left; }
+
+        label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+
+        /* Checkbox toggle */
+        .toggle { display: flex; align-items: center; gap: 4px; cursor: pointer; font-size: 12px; color: var(--text-secondary); }
+        .toggle input { width: 16px; height: 16px; }
+
+        /* Progress */
+        #progressWrap {
+            flex: 1 1 200px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        #progressTrack {
+            flex: 1;
+            height: 6px;
+            background: var(--bg-tertiary);
+            border-radius: 3px;
+            overflow: hidden;
+            cursor: pointer;
+        }
+        #progressFill {
+            height: 100%;
+            width: 0%;
+            background: var(--text-accent);
+            border-radius: 3px;
+            transition: width .25s;
+        }
+        #progressLabel {
+            font-size: 11px;
+            color: var(--text-secondary);
+            min-width: 50px;
+            text-align: right;
+        }
+
+        /* State name */
+        #stateName {
+            font-size: 12px;
+            color: var(--text-accent);
+            min-width: 80px;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+            padding: 8px 20px; border-radius: 6px; font-size: 13px; font-weight: 600;
+            color: #fff; z-index: 100; transition: opacity .3s, transform .3s;
+        }
+        .toast-ok  { background: #38a169; }
+        .toast-err { background: #e53e3e; }
+
+        /* Folder path display */
+        #folderPath {
+            font-size: 11px;
+            color: var(--text-secondary);
+            max-width: 120px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SVG Display -->
+    <div id="svgArea">
+        <svg id="mainSVG" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+
+    <!-- Controls -->
+    <div id="controls">
+        <!-- Load sources -->
+        <div class="ctrl-group">
+            <button class="btn-folder" id="btnFile">File</button>
+            <button class="btn-folder" id="btnFolder">Folder</button>
+            <button class="btn-load" id="btnLoad" disabled>Load</button>
+            <span id="folderPath"></span>
+        </div>
+
+        <!-- Playback -->
+        <div class="ctrl-group separated">
+            <button class="btn-nav" id="btnPrev" disabled>&#9664;</button>
+            <button class="btn-play" id="btnPlay" disabled>&#9654; Play</button>
+            <button class="btn-nav" id="btnNext" disabled>&#9654;</button>
+        </div>
+
+        <!-- State info -->
+        <span id="stateName"></span>
+
+        <!-- Progress -->
+        <div id="progressWrap">
+            <div id="progressTrack"><div id="progressFill"></div></div>
+            <span id="progressLabel">0 / 0</span>
+        </div>
+
+        <!-- Settings -->
+        <div class="ctrl-group separated">
+            <label>ms</label>
+            <input class="ctrl-input" type="number" id="inDuration" value="800" min="50" step="50" title="Transition duration (ms)">
+            <label>pause</label>
+            <input class="ctrl-input" type="number" id="inPause" value="100" min="0" step="50" title="Pause between states (ms)">
+            <select class="ctrl-input" id="inEasing" title="Easing function">
+                <option value="easeInOutCubic" selected>Cubic</option>
+                <option value="linear">Linear</option>
+                <option value="easeInSine">In Sine</option>
+                <option value="easeOutSine">Out Sine</option>
+                <option value="easeInOutSine">InOut Sine</option>
+                <option value="easeInQuad">In Quad</option>
+                <option value="easeOutQuad">Out Quad</option>
+                <option value="easeInOutQuad">InOut Quad</option>
+            </select>
+        </div>
+
+        <!-- Toggles -->
+        <div class="ctrl-group separated">
+            <label class="toggle"><input type="checkbox" id="chkLoop" checked> Loop</label>
+            <label class="toggle"><input type="checkbox" id="chkDark"> Dark</label>
+        </div>
+
+        <!-- Export -->
+        <div class="ctrl-group separated">
+            <button class="btn-export" id="btnExportSVG" disabled title="Export current frame as SVG">Export SVG</button>
+            <button class="btn-export" id="btnExportAll" disabled title="Export all frames as SVG files into selected folder">Export All</button>
+        </div>
+    </div>
+
+<script>
+// ============================================================
+//  NSYNK Logo Reader / Player
+//  Reads circle-group JSON files and plays them as animations.
+// ============================================================
+
+const svg = document.getElementById('mainSVG');
+const svgNS = 'http://www.w3.org/2000/svg';
+
+// --- Layout constants ---
+const NUM_GROUPS     = 5;
+const VIRTUAL_WIDTH  = 1000;
+const VIRTUAL_HEIGHT = 1000;
+const CLIP_SIZE      = 250;
+const GROUP_GAP      = 25;
+const PADDING        = 50;
+
+// --- State ---
+let loadedStates  = [];   // [{name, data: circleGroups[]}, ...]
+let currentIndex  = 0;
+let currentGroups = [];   // live (possibly interpolated) circle data
+let isPlaying     = false;
+let isAnimating   = false;
+let animId        = null;
+let animStart     = 0;
+let sourceSnap    = null;
+let targetSnap    = null;
+let targetIdx     = 0;
+let dirHandle     = null;
+let isDark        = false;
+let renderId      = null;
+
+// --- Easing ---
+const ease = {
+    linear:         t => t,
+    easeInSine:     t => 1 - Math.cos(t * Math.PI / 2),
+    easeOutSine:    t => Math.sin(t * Math.PI / 2),
+    easeInOutSine:  t => -(Math.cos(Math.PI * t) - 1) / 2,
+    easeInQuad:     t => t * t,
+    easeOutQuad:    t => 1 - (1 - t) * (1 - t),
+    easeInOutQuad:  t => t < .5 ? 2*t*t : 1 - Math.pow(-2*t+2,2)/2,
+    easeInCubic:    t => t*t*t,
+    easeOutCubic:   t => 1 - Math.pow(1-t,3),
+    easeInOutCubic: t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t+2,3)/2,
+};
+
+// ============================================================
+//  GEOMETRY  (tangent + path computation)
+// ============================================================
+function dst(a,b){ return Math.hypot(b.x-a.x, b.y-a.y); }
+function isLeft(p0,p1,p2){ return (p1.x-p0.x)*(p2.y-p0.y)-(p1.y-p0.y)*(p2.x-p0.x); }
+function lerp(a,b,t){ return a+(b-a)*t; }
+
+function outerTangents(c1,r1,c2,r2){
+    r1=Math.max(0,r1); r2=Math.max(0,r2);
+    const d=dst(c1,c2), E=1e-6;
+    if(d<=Math.abs(r1-r2)+E && !(r1<E&&r2<E)) return [];
+    if(r1<E&&r2<E) return [];
+    if(r1<E){
+        if(d<=r2+E) return [];
+        const ao=Math.acos(Math.min(1,r2/d)), a=Math.atan2(c1.y-c2.y,c1.x-c2.x);
+        return [{p1:c1,p2:{x:c2.x+r2*Math.cos(a+ao),y:c2.y+r2*Math.sin(a+ao)}},
+                {p1:c1,p2:{x:c2.x+r2*Math.cos(a-ao),y:c2.y+r2*Math.sin(a-ao)}}];
+    }
+    if(r2<E){
+        if(d<=r1+E) return [];
+        const ao=Math.acos(Math.min(1,r1/d)), a=Math.atan2(c2.y-c1.y,c2.x-c1.x);
+        return [{p1:{x:c1.x+r1*Math.cos(a+ao),y:c1.y+r1*Math.sin(a+ao)},p2:c2},
+                {p1:{x:c1.x+r1*Math.cos(a-ao),y:c1.y+r1*Math.sin(a-ao)},p2:c2}];
+    }
+    const a=Math.atan2(c2.y-c1.y,c2.x-c1.x);
+    const b=Math.asin(Math.max(-1,Math.min(1,(r1-r2)/d)));
+    return [
+        {p1:{x:c1.x+r1*Math.cos(a-b+Math.PI/2),y:c1.y+r1*Math.sin(a-b+Math.PI/2)},
+         p2:{x:c2.x+r2*Math.cos(a-b+Math.PI/2),y:c2.y+r2*Math.sin(a-b+Math.PI/2)}},
+        {p1:{x:c1.x+r1*Math.cos(a+b-Math.PI/2),y:c1.y+r1*Math.sin(a+b-Math.PI/2)},
+         p2:{x:c2.x+r2*Math.cos(a+b-Math.PI/2),y:c2.y+r2*Math.sin(a+b-Math.PI/2)}}
+    ];
+}
+
+function innerTangents(c1,r1,c2,r2){
+    r1=Math.max(0,r1); r2=Math.max(0,r2);
+    const E=1e-6;
+    if(r1<E) return outerTangents(c1,0,c2,r2);
+    if(r2<E) return outerTangents(c1,r1,c2,0);
+    const d=dst(c1,c2);
+    if(d<=r1+r2+E) return [];
+    const a=Math.atan2(c2.y-c1.y,c2.x-c1.x);
+    const b=Math.acos(Math.max(-1,Math.min(1,(r1+r2)/d)));
+    return [
+        {p1:{x:c1.x+r1*Math.cos(a+b),y:c1.y+r1*Math.sin(a+b)},
+         p2:{x:c2.x+r2*Math.cos(a+b+Math.PI),y:c2.y+r2*Math.sin(a+b+Math.PI)}},
+        {p1:{x:c1.x+r1*Math.cos(a-b),y:c1.y+r1*Math.sin(a-b)},
+         p2:{x:c2.x+r2*Math.cos(a-b+Math.PI),y:c2.y+r2*Math.sin(a-b+Math.PI)}}
+    ];
+}
+
+function arcFlags(cc,r,pS,pE,sw){
+    const E=1e-6;
+    if(!pS||!pE||r<E) return {laf:0,sw};
+    let da=Math.atan2(pE.y-cc.y,pE.x-cc.x)-Math.atan2(pS.y-cc.y,pS.x-cc.x);
+    if(sw===1){ while(da<=-E)da+=2*Math.PI; while(da>=2*Math.PI-E)da-=2*Math.PI; }
+    else      { while(da>=E)da-=2*Math.PI;  while(da<=-2*Math.PI+E)da+=2*Math.PI; }
+    return {laf:Math.abs(da)>Math.PI+E?1:0, sw};
+}
+
+function pathByRules(circles,rules){
+    const E=1e-6, n=circles.length;
+    if(!n||n!==rules.length) return '';
+    const conn=[];
+    for(let i=0;i<n;i++){
+        const c1=circles[i], c2=circles[(i+1)%n];
+        const ot=outerTangents(c1.center,c1.radius,c2.center,c2.radius);
+        const it=innerTangents(c1.center,c1.radius,c2.center,c2.radius);
+        if(ot.length<2||it.length<2) return '';
+        const p1=isLeft(ot[0].p1,ot[0].p2,c1.center)>0?ot[0]:ot[1];
+        const p2=isLeft(ot[0].p1,ot[0].p2,c1.center)>0?ot[1]:ot[0];
+        const x1=isLeft(it[0].p1,it[0].p2,c1.center)>0?it[0]:it[1];
+        const x2=isLeft(it[0].p1,it[0].p2,c1.center)>0?it[1]:it[0];
+        const map={P1:p1,P2:p2,X1:x1,X2:x2};
+        const t=map[rules[i].tangent]; if(!t) return '';
+        conn.push({dep:t.p1,arr:t.p2});
+    }
+    let d='', cur=conn[n-1].arr;
+    d+=`M ${cur.x.toFixed(3)} ${cur.y.toFixed(3)} `;
+    for(let i=0;i<n;i++){
+        const c=circles[i], dep=conn[i].dep, arr=conn[i].arr;
+        const af=arcFlags(c.center,c.radius,cur,dep,rules[i].sweep);
+        if(c.radius>E && dst(cur,dep)>E)
+            d+=`A ${c.radius.toFixed(3)} ${c.radius.toFixed(3)} 0 ${af.laf} ${af.sw} ${dep.x.toFixed(3)} ${dep.y.toFixed(3)} `;
+        d+=`L ${arr.x.toFixed(3)} ${arr.y.toFixed(3)} `;
+        cur=arr;
+    }
+    return d+'Z';
+}
+
+// Rules per group id
+const RULES = {
+    0: [{tangent:'P1',sweep:1},{tangent:'X1',sweep:1},{tangent:'X2',sweep:0},{tangent:'P1',sweep:1},{tangent:'X1',sweep:1},{tangent:'X2',sweep:0}],
+    1: [{tangent:'P1',sweep:1},{tangent:'X1',sweep:1},{tangent:'X2',sweep:0},{tangent:'P1',sweep:1},{tangent:'X1',sweep:1},{tangent:'X2',sweep:0}],
+    2: [{tangent:'X1',sweep:1},{tangent:'X2',sweep:0},{tangent:'X1',sweep:1},{tangent:'X2',sweep:0},{tangent:'X1',sweep:1},{tangent:'X2',sweep:0}],
+    3: [{tangent:'P1',sweep:1},{tangent:'X1',sweep:1},{tangent:'X2',sweep:0},{tangent:'P1',sweep:1},{tangent:'X1',sweep:1},{tangent:'X2',sweep:0}],
+    4: [{tangent:'P1',sweep:1},{tangent:'X1',sweep:1},{tangent:'X2',sweep:0},{tangent:'X1',sweep:1},{tangent:'X2',sweep:0},{tangent:'X1',sweep:1},{tangent:'X2',sweep:0}],
+};
+
+function shapePath(circles, gid){ return pathByRules(circles, RULES[gid]); }
+
+// ============================================================
+//  SVG SETUP
+// ============================================================
+function setupSVG(){
+    const w = NUM_GROUPS*(CLIP_SIZE+GROUP_GAP) - GROUP_GAP + 2*PADDING;
+    const h = CLIP_SIZE + 2*PADDING;
+    svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
+    svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+    svg.style.width = '92vw';
+    svg.style.height = 'auto';
+    svg.style.maxHeight = '80vh';
+
+    const defs = document.createElementNS(svgNS,'defs');
+    svg.appendChild(defs);
+
+    for(let i=0;i<NUM_GROUPS;i++){
+        const cp = document.createElementNS(svgNS,'clipPath');
+        cp.id = `clip-${i}`;
+        const r = document.createElementNS(svgNS,'rect');
+        r.setAttribute('x', VIRTUAL_WIDTH/2 - CLIP_SIZE/2);
+        r.setAttribute('y', VIRTUAL_HEIGHT/2 - CLIP_SIZE/2);
+        r.setAttribute('width', CLIP_SIZE);
+        r.setAttribute('height', CLIP_SIZE);
+        cp.appendChild(r);
+        defs.appendChild(cp);
+
+        const p = document.createElementNS(svgNS,'path');
+        p.id = `path-${i}`;
+        p.setAttribute('clip-path',`url(#clip-${i})`);
+        p.setAttribute('fill','var(--shape-fill)');
+        p.setAttribute('d','M0,0');
+        svg.appendChild(p);
+    }
+
+    // Placeholder text
+    const txt = document.createElementNS(svgNS,'text');
+    txt.id = 'placeholder';
+    txt.setAttribute('x','50%');
+    txt.setAttribute('y','50%');
+    txt.setAttribute('text-anchor','middle');
+    txt.setAttribute('dominant-baseline','middle');
+    txt.setAttribute('fill','var(--text-secondary)');
+    txt.setAttribute('font-size','16');
+    txt.textContent = 'Open a JSON file or select a folder to load animation data.';
+    svg.appendChild(txt);
+}
+
+// ============================================================
+//  RENDER LOOP
+// ============================================================
+function render(){
+    for(let i=0; i<currentGroups.length; i++){
+        const g = currentGroups[i];
+        if(!g) continue;
+        const d = shapePath(g.circlesData, g.id);
+        const el = document.getElementById(`path-${g.id}`);
+        if(!el || !d) continue;
+
+        const gx = PADDING + g.id*(CLIP_SIZE+GROUP_GAP) + CLIP_SIZE/2;
+        const gy = PADDING + CLIP_SIZE/2;
+        const tx = gx - VIRTUAL_WIDTH/2;
+        const ty = gy - VIRTUAL_HEIGHT/2;
+
+        el.setAttribute('d', d);
+        el.setAttribute('transform',`translate(${tx},${ty})`);
+    }
+    renderId = requestAnimationFrame(render);
+}
+
+// ============================================================
+//  LOADING — supports two JSON formats:
+//    Format A (single-state per file):
+//      { circleGroups: [ {id, circlesData:[...]} , ... ] }
+//    Format B (multi-state combined file):
+//      { circleGroups: [ {name, data: [{id, circlesData},...]} , ... ] }
+// ============================================================
+
+// Detect format and return normalised array of {name, data}
+function parseJSON(json, fallbackName){
+    const cg = json.circleGroups;
+    if(!cg || !Array.isArray(cg) || !cg.length) return [];
+
+    // Check first entry to detect format
+    const first = cg[0];
+
+    // Format B — combined: entries have "name" + "data" array
+    if(first.name !== undefined && Array.isArray(first.data)){
+        return cg.map(entry => ({
+            name: entry.name || 'Unnamed',
+            data: entry.data
+        }));
+    }
+
+    // Format A — single state: entries have "id" + "circlesData"
+    if(first.id !== undefined && Array.isArray(first.circlesData)){
+        return [{ name: fallbackName, data: cg }];
+    }
+
+    return [];
+}
+
+// Load from single file(s) via file picker
+async function loadFromFile(){
+    loadedStates = [];
+
+    try{
+        if(!('showOpenFilePicker' in window)){
+            toast('Use Chrome/Edge for file picker.',true); return;
+        }
+        const handles = await window.showOpenFilePicker({
+            multiple: true,
+            types: [{ description: 'JSON', accept: {'application/json': ['.json']} }]
+        });
+
+        // Sort by name
+        const sorted = [...handles].sort((a,b) => a.name.localeCompare(b.name));
+
+        for(const handle of sorted){
+            try{
+                const file = await handle.getFile();
+                const json = JSON.parse(await file.text());
+                const fname = handle.name.replace(/_circlegroups\.json$/,'').replace(/\.json$/,'').replaceAll('_',' ');
+                const states = parseJSON(json, fname);
+                loadedStates.push(...states);
+            }catch(e){ console.warn(`Skip ${handle.name}:`,e); }
+        }
+    }catch(e){
+        if(e.name!=='AbortError') toast('File error: '+e.message, true);
+        return;
+    }
+
+    finishLoad();
+}
+
+// Load all JSONs from a selected folder
+async function loadFromFolder(){
+    if(!dirHandle){ toast('No folder selected.',true); return; }
+    loadedStates = [];
+
+    const entries = [];
+    for await(const [name,handle] of dirHandle.entries()){
+        if(name.endsWith('.json') && handle.kind==='file') entries.push({name,handle});
+    }
+    entries.sort((a,b)=>a.name.localeCompare(b.name));
+
+    for(const {name,handle} of entries){
+        try{
+            const file = await handle.getFile();
+            const json = JSON.parse(await file.text());
+            const fname = name.replace(/_circlegroups\.json$/,'').replace(/\.json$/,'').replaceAll('_',' ');
+            const states = parseJSON(json, fname);
+            loadedStates.push(...states);
+        }catch(e){ console.warn(`Skip ${name}:`,e); }
+    }
+
+    finishLoad();
+}
+
+// Common post-load setup
+function finishLoad(){
+    if(!loadedStates.length){ toast('No valid animation data found.',true); return; }
+
+    document.getElementById('placeholder')?.remove();
+    currentIndex = 0;
+    applyState(0);
+    enableControls(true);
+    updateProgress();
+    if(!renderId) render();
+    toast(`Loaded ${loadedStates.length} state${loadedStates.length>1?'s':''}.`);
+}
+
+function applyState(idx){
+    if(idx<0||idx>=loadedStates.length) return;
+    currentIndex = idx;
+    currentGroups = JSON.parse(JSON.stringify(loadedStates[idx].data));
+    document.getElementById('stateName').textContent = loadedStates[idx].name;
+    updateProgress();
+}
+
+function updateProgress(){
+    const n = loadedStates.length || 1;
+    document.getElementById('progressLabel').textContent = `${currentIndex+1} / ${loadedStates.length}`;
+    document.getElementById('progressFill').style.width = `${((currentIndex+1)/n)*100}%`;
+}
+
+// ============================================================
+//  ANIMATION / PLAYBACK
+// ============================================================
+function startTransition(fromIdx, toIdx){
+    if(fromIdx===toIdx) return;
+    isAnimating = true;
+    animStart   = performance.now();
+    sourceSnap  = JSON.parse(JSON.stringify(loadedStates[fromIdx].data));
+    targetSnap  = JSON.parse(JSON.stringify(loadedStates[toIdx].data));
+    targetIdx   = toIdx;
+    tick();
+}
+
+function tick(){
+    if(!isAnimating) return;
+    const dur = parseFloat(document.getElementById('inDuration').value)||800;
+    const t   = Math.min((performance.now()-animStart)/dur, 1);
+    const et  = ease[document.getElementById('inEasing').value](t);
+
+    for(let g=0; g<currentGroups.length; g++){
+        const cur=currentGroups[g], src=sourceSnap[g], tgt=targetSnap[g];
+        if(!cur||!src||!tgt) continue;
+        cur.circlesData.forEach((c,i)=>{
+            const s=src.circlesData[i], e=tgt.circlesData[i];
+            if(!s||!e) return;
+            c.center.x = lerp(s.center.x, e.center.x, et);
+            c.center.y = lerp(s.center.y, e.center.y, et);
+            c.radius   = lerp(s.radius,   e.radius,   et);
+        });
+    }
+
+    if(t>=1){
+        isAnimating = false;
+        currentIndex = targetIdx;
+        document.getElementById('stateName').textContent = loadedStates[currentIndex].name;
+        updateProgress();
+
+        if(isPlaying){
+            const pause = parseFloat(document.getElementById('inPause').value)||0;
+            setTimeout(()=>{ if(isPlaying) playNext(); }, pause);
+        }
+    } else {
+        animId = requestAnimationFrame(tick);
+    }
+}
+
+function playNext(){
+    if(!isPlaying) return;
+    const next = (currentIndex+1) % loadedStates.length;
+    if(next===0 && !document.getElementById('chkLoop').checked){
+        stopPlayback(); return;
+    }
+    startTransition(currentIndex, next);
+}
+
+function startPlayback(){
+    isPlaying = true;
+    document.getElementById('btnPlay').innerHTML = '&#9646;&#9646; Pause';
+    if(!isAnimating) playNext();
+}
+
+function stopPlayback(){
+    isPlaying = false;
+    if(animId){ cancelAnimationFrame(animId); animId=null; }
+    isAnimating = false;
+    document.getElementById('btnPlay').innerHTML = '&#9654; Play';
+}
+
+// ============================================================
+//  EXPORT
+// ============================================================
+
+// Build a standalone SVG string from given circle-group data
+function buildSVGString(groups){
+    const w = NUM_GROUPS*(CLIP_SIZE+GROUP_GAP)-GROUP_GAP+2*PADDING;
+    const h = CLIP_SIZE+2*PADDING;
+    const bg = isDark ? '#1a202c' : '#f7fafc';
+    const fill = isDark ? 'rgba(237,242,247,0.9)' : 'rgb(0,0,255)';
+
+    let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">\n`;
+    s += `<rect width="${w}" height="${h}" fill="${bg}"/>\n`;
+    s += '<defs>\n';
+    for(let i=0;i<NUM_GROUPS;i++){
+        const cx=VIRTUAL_WIDTH/2-CLIP_SIZE/2, cy=VIRTUAL_HEIGHT/2-CLIP_SIZE/2;
+        s+=`<clipPath id="c${i}"><rect x="${cx}" y="${cy}" width="${CLIP_SIZE}" height="${CLIP_SIZE}"/></clipPath>\n`;
+    }
+    s += '</defs>\n';
+
+    for(let i=0;i<groups.length;i++){
+        const g=groups[i];
+        if(!g) continue;
+        const d=shapePath(g.circlesData, g.id);
+        if(!d) continue;
+        const gx=PADDING+g.id*(CLIP_SIZE+GROUP_GAP)+CLIP_SIZE/2;
+        const gy=PADDING+CLIP_SIZE/2;
+        s+=`<path d="${d}" transform="translate(${gx-VIRTUAL_WIDTH/2},${gy-VIRTUAL_HEIGHT/2})" clip-path="url(#c${g.id})" fill="${fill}"/>\n`;
+    }
+    s+='</svg>';
+    return s;
+}
+
+function downloadBlob(content, name, mime){
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([content],{type:mime}));
+    a.download=name; a.click();
+    URL.revokeObjectURL(a.href);
+}
+
+async function saveToFolder(content, name, mime){
+    if(!dirHandle) return false;
+    try{
+        const fh=await dirHandle.getFileHandle(name,{create:true});
+        const wr=await fh.createWritable();
+        await wr.write(new Blob([content],{type:mime}));
+        await wr.close();
+        return true;
+    }catch(e){ console.warn('Save failed:',e); return false; }
+}
+
+// Export current frame
+async function exportCurrentSVG(){
+    const svgStr = buildSVGString(currentGroups);
+    const name = `NSYNK_frame_${String(currentIndex+1).padStart(3,'0')}.svg`;
+
+    if(dirHandle){
+        const ok = await saveToFolder(svgStr, name, 'image/svg+xml');
+        toast(ok ? `Saved "${name}" to folder.` : `Fallback download for "${name}".`);
+        if(!ok) downloadBlob(svgStr, name, 'image/svg+xml');
+    } else {
+        downloadBlob(svgStr, name, 'image/svg+xml');
+        toast(`Downloaded "${name}".`);
+    }
+}
+
+// Export all frames
+async function exportAllSVGs(){
+    if(!dirHandle){ toast('Select a folder first to export all frames.',true); return; }
+
+    let ok=0, fail=0;
+    for(let i=0;i<loadedStates.length;i++){
+        const groups = loadedStates[i].data;
+        const svgStr = buildSVGString(groups);
+        const name = `NSYNK_frame_${String(i+1).padStart(3,'0')}.svg`;
+        if(await saveToFolder(svgStr, name, 'image/svg+xml')) ok++; else fail++;
+    }
+    toast(`Exported ${ok} SVGs${fail?' ('+fail+' failed)':''} to folder.`);
+}
+
+// ============================================================
+//  UI WIRING
+// ============================================================
+function enableControls(on){
+    document.getElementById('btnPlay').disabled = !on;
+    document.getElementById('btnPrev').disabled = !on;
+    document.getElementById('btnNext').disabled = !on;
+    document.getElementById('btnExportSVG').disabled = !on;
+    document.getElementById('btnExportAll').disabled = !on;
+}
+
+function toast(msg, err=false){
+    const d=document.createElement('div');
+    d.className=`toast ${err?'toast-err':'toast-ok'}`;
+    d.textContent=msg;
+    document.body.appendChild(d);
+    setTimeout(()=>{d.style.opacity='0';d.style.transform='translateX(-50%) translateY(-12px)';
+        setTimeout(()=>d.remove(),300);},3000);
+}
+
+// File picker — opens file(s), parses, loads immediately
+document.getElementById('btnFile').addEventListener('click', ()=> loadFromFile());
+
+// Folder selection
+document.getElementById('btnFolder').addEventListener('click', async ()=>{
+    try{
+        if(!('showDirectoryPicker' in window)){
+            toast('Use Chrome/Edge for folder access.',true); return;
+        }
+        dirHandle = await window.showDirectoryPicker();
+        document.getElementById('folderPath').textContent = dirHandle.name;
+        document.getElementById('btnLoad').disabled = false;
+        toast(`Folder "${dirHandle.name}" selected.`);
+    }catch(e){
+        if(e.name!=='AbortError') toast('Folder error: '+e.message, true);
+    }
+});
+
+// Load from previously selected folder
+document.getElementById('btnLoad').addEventListener('click', ()=> loadFromFolder());
+
+// Play / Pause
+document.getElementById('btnPlay').addEventListener('click', ()=>{
+    if(isPlaying) stopPlayback(); else startPlayback();
+});
+
+// Prev / Next
+document.getElementById('btnPrev').addEventListener('click', ()=>{
+    if(isAnimating) return;
+    const prev = currentIndex>0 ? currentIndex-1 : loadedStates.length-1;
+    startTransition(currentIndex, prev);
+});
+document.getElementById('btnNext').addEventListener('click', ()=>{
+    if(isAnimating) return;
+    const next = (currentIndex+1)%loadedStates.length;
+    startTransition(currentIndex, next);
+});
+
+// Progress bar click -> jump to state
+document.getElementById('progressTrack').addEventListener('click', (e)=>{
+    if(!loadedStates.length || isAnimating) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const pct = Math.max(0, Math.min(1, (e.clientX-rect.left)/rect.width));
+    const idx = Math.round(pct * (loadedStates.length-1));
+    if(idx !== currentIndex) startTransition(currentIndex, idx);
+});
+
+// Dark mode
+document.getElementById('chkDark').addEventListener('change', (e)=>{
+    isDark = e.target.checked;
+    document.documentElement.setAttribute('data-theme', isDark?'dark':'light');
+});
+
+// Exports
+document.getElementById('btnExportSVG').addEventListener('click', exportCurrentSVG);
+document.getElementById('btnExportAll').addEventListener('click', exportAllSVGs);
+
+// Keyboard shortcuts
+document.addEventListener('keydown', (e)=>{
+    if(!loadedStates.length) return;
+    if(e.code==='Space'){ e.preventDefault(); isPlaying?stopPlayback():startPlayback(); }
+    if(e.code==='ArrowRight' && !isAnimating){
+        const next=(currentIndex+1)%loadedStates.length;
+        startTransition(currentIndex,next);
+    }
+    if(e.code==='ArrowLeft' && !isAnimating){
+        const prev=currentIndex>0?currentIndex-1:loadedStates.length-1;
+        startTransition(currentIndex,prev);
+    }
+});
+
+// ============================================================
+//  INIT
+// ============================================================
+setupSVG();
+</script>
+</body>
+</html>
