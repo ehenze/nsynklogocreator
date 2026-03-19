@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NSYNK Hover Morph Player - Debug Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #1a202c;
+            --bg-secondary: #2d3748;
+            --bg-tertiary: #4a5568;
+            --text-primary: #e2e8f0;
+            --text-secondary: #a0aec0;
+            --text-accent: #9f7aea;
+            --border-color: #4a5568;
+            --shape-fill: rgba(237, 242, 247, 0.9);
+        }
+        [data-theme="light"] {
+            --bg-primary: #f7fafc;
+            --bg-secondary: #edf2f7;
+            --bg-tertiary: #e2e2e0;
+            --text-primary: #2d3748;
+            --text-secondary: #4a5568;
+            --text-accent: #6b46c1;
+            --border-color: #cbd5e0;
+            --shape-fill: rgb(0, 0, 255);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        #svgArea {
+            flex: 1; display: flex; align-items: center; justify-content: center;
+            background: var(--bg-secondary); overflow: auto; padding: 16px;
+        }
+        #mainSVG {
+            background: var(--bg-primary);
+            border-radius: 8px;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,.15);
+        }
+        #controls {
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border-color);
+            padding: 10px 20px;
+            display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+        }
+        .ctrl-group { display: flex; align-items: center; gap: 6px; }
+        .ctrl-group.sep { border-left: 1px solid var(--border-color); padding-left: 10px; }
+        button {
+            font-family: inherit; font-size: 12px; font-weight: 600;
+            border: none; border-radius: 6px; padding: 5px 12px;
+            cursor: pointer; transition: background .15s; color: #fff;
+        }
+        .btn-folder { background: #3182ce; }
+        .btn-folder:hover { background: #2b6cb0; }
+        .btn-load { background: #805ad5; }
+        .btn-load:hover { background: #6b46c1; }
+        .btn-export { background: #dd6b20; }
+        .btn-export:hover { background: #c05621; }
+        button:disabled { opacity: .4; cursor: default; }
+        input[type="range"] {
+            -webkit-appearance: none; height: 6px; border-radius: 3px;
+            background: var(--bg-tertiary); outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none; width: 16px; height: 16px;
+            background: var(--text-secondary); border-radius: 50%; cursor: pointer;
+        }
+        input[type="color"] {
+            -webkit-appearance: none; border: none; width: 20px; height: 20px; 
+            border-radius: 4px; cursor: pointer; background: none; padding: 0;
+        }
+        input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+        input[type="color"]::-webkit-color-swatch { border: 1px solid var(--border-color); border-radius: 4px; }
+        label { font-size: 11px; color: var(--text-secondary); white-space: nowrap; }
+        .toggle { display: flex; align-items: center; gap: 4px; cursor: pointer; font-size: 11px; color: var(--text-secondary); }
+        .toggle input { width: 14px; height: 14px; }
+        .state-label {
+            font-size: 11px; color: var(--text-accent);
+            max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        .toast {
+            position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+            padding: 8px 20px; border-radius: 6px; font-size: 13px; font-weight: 600;
+            color: #fff; z-index: 100; transition: opacity .3s, transform .3s;
+        }
+        .toast-ok { background: #38a169; }
+        .toast-err { background: #e53e3e; }
+
+        #groupInfo {
+            display: flex; gap: 12px; font-size: 10px; color: var(--text-secondary);
+        }
+        .gi { display: flex; align-items: center; gap: 3px; }
+        .gi-bar {
+            width: 30px; height: 4px; background: var(--bg-tertiary);
+            border-radius: 2px; overflow: hidden;
+        }
+        .gi-fill {
+            height: 100%; width: 0%; background: var(--text-accent);
+            border-radius: 2px; transition: width 50ms;
+        }
+    </style>
+</head>
+<body>
+
+<div id="svgArea">
+    <svg id="mainSVG" xmlns="http://www.w3.org/2000/svg"></svg>
+</div>
+
+<div id="controls">
+    <div class="ctrl-group">
+        <button class="btn-folder" id="btnFile">File</button>
+        <button class="btn-folder" id="btnFolder">Folder</button>
+        <button class="btn-load" id="btnLoad" disabled>Load</button>
+        <span class="state-label" id="lblInfo">-</span>
+    </div>
+
+    <div class="ctrl-group sep">
+        <label>Radius</label>
+        <input type="range" id="inRadius" min="30" max="600" value="180" style="width:70px">
+    </div>
+    <div class="ctrl-group">
+        <label>Speed</label>
+        <input type="range" id="inSpeed" min="0.1" max="5.0" step="0.1" value="1.0" style="width:60px">
+    </div>
+
+    <div class="ctrl-group sep">
+        <label class="toggle"><input type="checkbox" id="chkDark"> Dark</label>
+        <label class="toggle"><input type="checkbox" id="chkDebug" checked> Hover Radii</label>
+        <label class="toggle"><input type="checkbox" id="chkNums" checked> Nums</label>
+    </div>
+
+    <div class="ctrl-group sep">
+        <label>Color</label>
+        <input type="color" id="inColor" value="#000000">
+    </div>
+    <div class="ctrl-group">
+        <label>Dash</label>
+        <input type="range" id="inDash" min="0" max="20" step="1" value="0" style="width:60px">
+        <span id="lblDash" style="font-size:11px;color:var(--text-secondary);width:16px">0</span>
+    </div>
+
+    <div class="ctrl-group sep" style="margin-left: auto;">
+        <div id="groupInfo" style="margin-right: 10px;"></div>
+        <button class="btn-export" id="btnExportSVG" disabled>Export SVG</button>
+    </div>
+</div>
+
+<script>
+const svg = document.getElementById('mainSVG');
+const svgNS = 'http://www.w3.org/2000/svg';
+
+const NUM_GROUPS = 5, VW = 1000, VH = 1000;
+const CLIP = 250, GAP = 25, PAD = 50;
+
+const ease = {
+    linear: t => t,
+    easeInOutSine: t => -(Math.cos(Math.PI * t) - 1) / 2,
+    easeInOutQuad: t => t < .5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2) / 2,
+    easeInOutCubic: t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3) / 2,
+};
+
+let allStates = [];
+let renderGroups = [];
+let gCurIdx = [], gTgtIdx = [], gProgress = [], gSrcSnap = [], gTgtSnap = [];
+let debugElements = []; 
+let debugGroupNodes = []; 
+
+let mouseVirtual = { x: -9999, y: -9999 };
+let revealRadius = 180, revealGamma = 1.0, morphSpeed = 1.0;
+let isDark = false;
+let renderId = null, lastTime = 0, dirHandle = null;
+
+// Debug Styling State
+let debugShowNums = true;
+let debugColor = '#000000';
+let debugDash = 0;
+
+function lerp(a, b, t) { return a + (b - a) * t; }
+function dst(a,b){return Math.hypot(b.x-a.x,b.y-a.y);}
+function isLeft(p0,p1,p2){return(p1.x-p0.x)*(p2.y-p0.y)-(p1.y-p0.y)*(p2.x-p0.x);}
+
+function outerTangents(c1,r1,c2,r2){
+    r1=Math.max(0,r1);r2=Math.max(0,r2);const d=dst(c1,c2),E=1e-6;
+    if(d<=Math.abs(r1-r2)+E&&!(r1<E&&r2<E))return[];if(r1<E&&r2<E)return[];
+    if(r1<E){if(d<=r2+E)return[];const ao=Math.acos(Math.min(1,r2/d)),a=Math.atan2(c1.y-c2.y,c1.x-c2.x);
+        return[{p1:c1,p2:{x:c2.x+r2*Math.cos(a+ao),y:c2.y+r2*Math.sin(a+ao)}},{p1:c1,p2:{x:c2.x+r2*Math.cos(a-ao),y:c2.y+r2*Math.sin(a-ao)}}];}
+    if(r2<E){if(d<=r1+E)return[];const ao=Math.acos(Math.min(1,r1/d)),a=Math.atan2(c2.y-c1.y,c2.x-c1.x);
+        return[{p1:{x:c1.x+r1*Math.cos(a+ao),y:c1.y+r1*Math.sin(a+ao)},p2:c2},{p1:{x:c1.x+r1*Math.cos(a-ao),y:c1.y+r1*Math.sin(a-ao)},p2:c2}];}
+    const a=Math.atan2(c2.y-c1.y,c2.x-c1.x),b=Math.asin(Math.max(-1,Math.min(1,(r1-r2)/d)));
+    return[{p1:{x:c1.x+r1*Math.cos(a-b+Math.PI/2),y:c1.y+r1*Math.sin(a-b+Math.PI/2)},p2:{x:c2.x+r2*Math.cos(a-b+Math.PI/2),y:c2.y+r2*Math.sin(a-b+Math.PI/2)}},
+           {p1:{x:c1.x+r1*Math.cos(a+b-Math.PI/2),y:c1.y+r1*Math.sin(a+b-Math.PI/2)},p2:{x:c2.x+r2*Math.cos(a+b-Math.PI/2),y:c2.y+r2*Math.sin(a+b-Math.PI/2)}}];
+}
+function innerTangents(c1,r1,c2,r2){
+    r1=Math.max(0,r1);r2=Math.max(0,r2);const E=1e-6;
+    if(r1<E)return outerTangents(c1,0,c2,r2);if(r2<E)return outerTangents(c1,r1,c2,0);
+    const d=dst(c1,c2);if(d<=r1+r2+E)return[];
+    const a=Math.atan2(c2.y-c1.y,c2.x-c1.x),b=Math.acos(Math.max(-1,Math.min(1,(r1+r2)/d)));
+    return[{p1:{x:c1.x+r1*Math.cos(a+b),y:c1.y+r1*Math.sin(a+b)},p2:{x:c2.x+r2*Math.cos(a+b+Math.PI),y:c2.y+r2*Math.sin(a+b+Math.PI)}},
+           {p1:{x:c1.x+r1*Math.cos(a-b),y:c1.y+r1*Math.sin(a-b)},p2:{x:c2.x+r2*Math.cos(a-b+Math.PI),y:c2.y+r2*Math.sin(a-b+Math.PI)}}];
+}
+function arcFlags(cc,r,pS,pE,sw){
+    const E=1e-6;if(!pS||!pE||r<E)return{laf:0,sw};
+    let da=Math.atan2(pE.y-cc.y,pE.x-cc.x)-Math.atan2(pS.y-cc.y,pS.x-cc.x);
+    if(sw===1){while(da<=-E)da+=2*Math.PI;while(da>=2*Math.PI-E)da-=2*Math.PI;}
+    else{while(da>=E)da-=2*Math.PI;while(da<=-2*Math.PI+E)da+=2*Math.PI;}
+    return{laf:Math.abs(da)>Math.PI+E?1:0,sw};
+}
+function pathByRules(circles,rules){
+    const E=1e-6,n=circles.length;if(!n||n!==rules.length)return'';
+    const conn=[];
+    for(let i=0;i<n;i++){const c1=circles[i],c2=circles[(i+1)%n];
+        const ot=outerTangents(c1.center,c1.radius,c2.center,c2.radius);
+        const it=innerTangents(c1.center,c1.radius,c2.center,c2.radius);
+        if(ot.length<2||it.length<2)return'';
+        const p1=isLeft(ot[0].p1,ot[0].p2,c1.center)>0?ot[0]:ot[1];
+        const p2=isLeft(ot[0].p1,ot[0].p2,c1.center)>0?ot[1]:ot[0];
+        const x1=isLeft(it[0].p1,it[0].p2,c1.center)>0?it[0]:it[1];
+        const x2=isLeft(it[0].p1,it[0].p2,c1.center)>0?it[1]:it[0];
+        const map={P1:p1,P2:p2,X1:x1,X2:x2};
+        const t=map[rules[i].tangent];if(!t)return'';
+        conn.push({dep:t.p1,arr:t.p2});}
+    let d='',cur=conn[n-1].arr;
+    d+=`M ${cur.x.toFixed(3)} ${cur.y.toFixed(3)} `;
+    for(let i=0;i<n;i++){const c=circles[i],dep=conn[i].dep,arr=conn[i].arr;
+        const af=arcFlags(c.center,c.radius,cur,dep,rules[i].sweep);
+        if(c.radius>E&&dst(cur,dep)>E)d+=`A ${c.radius.toFixed(3)} ${c.radius.toFixed(3)} 0 ${af.laf} ${af.sw} ${dep.x.toFixed(3)} ${dep.y.toFixed(3)} `;
+        d+=`L ${arr.x.toFixed(3)} ${arr.y.toFixed(3)} `;cur=arr;}
+    return d+'Z';
+}
+const RULES={
+    0:[{tangent:'P1',sweep:1},{tangent:'X1',sweep:1},{tangent:'X2',sweep:0},{tangent:'P1',sweep:1},{tangent:'X1',sweep:1},{tangent:'X2',sweep:0}],
+    1:[{tangent:'P1',sweep:1},{tangent:'X1',sweep:1},{tangent:'X2',sweep:0},{tangent:'P1',sweep:1},{tangent:'X1',sweep:1},{tangent:'X2',sweep:0}],
+    2:[{tangent:'X1',sweep:1},{tangent:'X2',sweep:0},{tangent:'X1',sweep:1},{tangent:'X2',sweep:0},{tangent:'X1',sweep:1},{tangent:'X2',sweep:0}],
+    3:[{tangent:'P1',sweep:1},{tangent:'X1',sweep:1},{tangent:'X2',sweep:0},{tangent:'P1',sweep:1},{tangent:'X1',sweep:1},{tangent:'X2',sweep:0}],
+    4:[{tangent:'P1',sweep:1},{tangent:'X1',sweep:1},{tangent:'X2',sweep:0},{tangent:'X1',sweep:1},{tangent:'X2',sweep:0},{tangent:'X1',sweep:1},{tangent:'X2',sweep:0}],
+};
+function shapePath(circles, gid) { return pathByRules(circles, RULES[gid]); }
+
+function setupSVG() {
+    const w = NUM_GROUPS * (CLIP + GAP) - GAP + 2 * PAD, h = CLIP + 2 * PAD;
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    svg.style.width = '92vw'; svg.style.height = 'auto'; svg.style.maxHeight = '82vh';
+
+    const defs = document.createElementNS(svgNS, 'defs');
+    svg.appendChild(defs);
+
+    for (let i = 0; i < NUM_GROUPS; i++) {
+        const cp = document.createElementNS(svgNS, 'clipPath'); cp.id = `clip-${i}`;
+        const r = document.createElementNS(svgNS, 'rect');
+        r.setAttribute('x', VW/2 - CLIP/2); r.setAttribute('y', VH/2 - CLIP/2);
+        r.setAttribute('width', CLIP); r.setAttribute('height', CLIP);
+        cp.appendChild(r); defs.appendChild(cp);
+
+        const p = document.createElementNS(svgNS, 'path');
+        p.id = `path-${i}`; p.setAttribute('clip-path', `url(#clip-${i})`);
+        p.setAttribute('fill', 'var(--shape-fill)'); p.setAttribute('d', 'M0,0');
+        svg.appendChild(p);
+    }
+
+    const debugLayer = document.createElementNS(svgNS, 'g');
+    debugLayer.id = 'debugLayer';
+    svg.appendChild(debugLayer);
+
+    const rc = document.createElementNS(svgNS, 'circle');
+    rc.id = 'revealCircle';
+    rc.setAttribute('fill', 'none'); rc.setAttribute('stroke', 'var(--text-accent)');
+    rc.setAttribute('stroke-width', '1'); rc.setAttribute('stroke-dasharray', '4 4');
+    rc.setAttribute('opacity', '0'); rc.setAttribute('pointer-events', 'none');
+    svg.appendChild(rc);
+
+    const txt = document.createElementNS(svgNS, 'text');
+    txt.id = 'placeholder';
+    txt.setAttribute('x', '50%'); txt.setAttribute('y', '50%');
+    txt.setAttribute('text-anchor', 'middle'); txt.setAttribute('dominant-baseline', 'middle');
+    txt.setAttribute('fill', 'var(--text-secondary)'); txt.setAttribute('font-size', '15');
+    txt.textContent = 'Load JSON files — then hover over the letters.';
+    svg.appendChild(txt);
+}
+
+function parseJSON(json, fallbackName) {
+    const cg = json.circleGroups;
+    if (!cg || !Array.isArray(cg) || !cg.length) return [];
+    const first = cg[0];
+    if (first.name !== undefined && Array.isArray(first.data))
+        return cg.map(e => ({ name: e.name || 'Unnamed', data: e.data }));
+    if (first.id !== undefined && Array.isArray(first.circlesData))
+        return [{ name: fallbackName, data: cg }];
+    return [];
+}
+
+async function loadFromFile() {
+    allStates = [];
+    try {
+        if (!('showOpenFilePicker' in window)) { toast('Use Chrome/Edge.', true); return; }
+        const handles = await window.showOpenFilePicker({ multiple: true, types: [{ accept: { 'application/json': ['.json'] } }] });
+        const sorted = [...handles].sort((a, b) => a.name.localeCompare(b.name));
+        for (const handle of sorted) {
+            try {
+                const file = await handle.getFile();
+                const json = JSON.parse(await file.text());
+                const fname = handle.name.replace(/_circlegroups\.json$/, '').replace(/\.json$/, '').replaceAll('_', ' ');
+                allStates.push(...parseJSON(json, fname));
+            } catch (e) { console.warn(`Skip ${handle.name}:`, e); }
+        }
+    } catch (e) { if (e.name !== 'AbortError') toast('File error: ' + e.message, true); return; }
+    finishLoad();
+}
+
+async function loadFromFolder() {
+    if (!dirHandle) { toast('No folder selected.', true); return; }
+    allStates = [];
+    const entries = [];
+    for await (const [name, handle] of dirHandle.entries()) {
+        if (name.endsWith('.json') && handle.kind === 'file') entries.push({ name, handle });
+    }
+    entries.sort((a, b) => a.name.localeCompare(b.name));
+    for (const { name, handle } of entries) {
+        try {
+            const file = await handle.getFile();
+            const json = JSON.parse(await file.text());
+            const fname = name.replace(/_circlegroups\.json$/, '').replace(/\.json$/, '').replaceAll('_', ' ');
+            allStates.push(...parseJSON(json, fname));
+        } catch (e) { console.warn(`Skip ${name}:`, e); }
+    }
+    finishLoad();
+}
+
+function finishLoad() {
+    if (allStates.length < 2) { toast('Need at least 2 states for morphing.', true); return; }
+    document.getElementById('placeholder')?.remove();
+    initGroupStates();
+    initDebugElements(); 
+    buildGroupInfoUI();
+    document.getElementById('btnExportSVG').disabled = false;
+    document.getElementById('lblInfo').textContent = `${allStates.length} states`;
+    if (!renderId) { lastTime = performance.now(); renderLoop(); }
+    toast(`Loaded ${allStates.length} states. Hover over the letters!`);
+}
+
+function pickRandomTarget(groupId, currentIdx) {
+    if (allStates.length <= 1) return currentIdx;
+    let idx; do { idx = Math.floor(Math.random() * allStates.length); } while (idx === currentIdx);
+    return idx;
+}
+
+function cloneGroupData(stateIdx, groupId) {
+    return JSON.parse(JSON.stringify(allStates[stateIdx].data[groupId]));
+}
+
+function initGroupStates() {
+    gCurIdx = []; gTgtIdx = []; gProgress = []; gSrcSnap = []; gTgtSnap = []; renderGroups = [];
+    for (let g = 0; g < NUM_GROUPS; g++) {
+        const startIdx = Math.floor(Math.random() * allStates.length);
+        gCurIdx[g] = startIdx; gTgtIdx[g] = pickRandomTarget(g, startIdx);
+        gProgress[g] = 0;
+        gSrcSnap[g] = cloneGroupData(startIdx, g); gTgtSnap[g] = cloneGroupData(gTgtIdx[g], g);
+        renderGroups[g] = cloneGroupData(startIdx, g);
+    }
+}
+
+function initDebugElements() {
+    const layer = document.getElementById('debugLayer');
+    layer.innerHTML = '';
+    debugElements = [];
+    debugGroupNodes = []; 
+    for (let g = 0; g < NUM_GROUPS; g++) {
+        const groupArr = [];
+        const gNode = document.createElementNS(svgNS, 'g');
+        const gx = PAD + g * (CLIP + GAP) + CLIP / 2;
+        const gy = PAD + CLIP / 2;
+        gNode.setAttribute('transform', `translate(${gx - VW/2},${gy - VH/2})`);
+        gNode.style.display = 'none';
+        
+        layer.appendChild(gNode);
+        debugGroupNodes.push(gNode); 
+
+        const rg = renderGroups[g];
+        if (rg) {
+            rg.circlesData.forEach(() => {
+                const circ = document.createElementNS(svgNS, 'circle');
+                circ.setAttribute('fill', 'rgba(255,255,255,0.1)');
+                circ.setAttribute('stroke-width', '1');
+
+                const txt = document.createElementNS(svgNS, 'text');
+                txt.setAttribute('fill', '#000000');
+                txt.setAttribute('font-size', '13');
+                txt.setAttribute('font-weight', '700');
+                txt.setAttribute('text-anchor', 'middle');
+                txt.setAttribute('dominant-baseline', 'middle');
+                txt.setAttribute('stroke', '#ffffff');
+                txt.setAttribute('stroke-width', '3');
+                txt.setAttribute('paint-order', 'stroke fill');
+
+                gNode.appendChild(circ);
+                gNode.appendChild(txt);
+                groupArr.push({ circle: circ, text: txt });
+            });
+        }
+        debugElements.push(groupArr);
+    }
+    updateDebugStyles(); // Initiale Styles setzen
+}
+
+// Zentrale Funktion, um Farbe, Strichelung und Nummern-Sichtbarkeit zu updaten
+function updateDebugStyles() {
+    for (let g = 0; g < NUM_GROUPS; g++) {
+        if (debugElements[g]) {
+            debugElements[g].forEach(els => {
+                els.circle.setAttribute('stroke', debugColor);
+                els.circle.setAttribute('stroke-dasharray', debugDash > 0 ? `${debugDash} ${debugDash}` : 'none');
+                els.text.style.display = debugShowNums ? 'inline' : 'none';
+            });
+        }
+    }
+}
+
+function groupCenterSVG(gid) {
+    return { x: PAD + gid * (CLIP + GAP) + CLIP / 2, y: PAD + CLIP / 2 };
+}
+
+function proximityToGroup(gid) {
+    const c = groupCenterSVG(gid);
+    const dist = Math.sqrt(Math.pow(mouseVirtual.x - c.x, 2) + Math.pow(mouseVirtual.y - c.y, 2));
+    let prox = Math.max(0, 1 - dist / revealRadius);
+    return Math.pow(prox, revealGamma);
+}
+
+function renderLoop() {
+    const now = performance.now(); const dt = now - lastTime; lastTime = now;
+    const easeFn = ease.easeInOutCubic;
+    const showDebug = document.getElementById('chkDebug').checked;
+    
+    document.getElementById('debugLayer').style.display = showDebug ? 'inline' : 'none';
+
+    for (let g = 0; g < NUM_GROUPS; g++) {
+        const prox = proximityToGroup(g);
+        if (prox > 0) gProgress[g] = Math.min(gProgress[g] + prox * morphSpeed * dt / 1000, 1);
+
+        const rg = renderGroups[g], src = gSrcSnap[g], tgt = gTgtSnap[g];
+        const t = easeFn(gProgress[g]);
+
+        if (rg && src && tgt) {
+            rg.circlesData.forEach((rc, i) => {
+                const sc = src.circlesData[i], tc = tgt.circlesData[i];
+                if (!sc || !tc) return;
+                rc.center.x = lerp(sc.center.x, tc.center.x, t);
+                rc.center.y = lerp(sc.center.y, tc.center.y, t);
+                rc.radius   = lerp(sc.radius,   tc.radius,   t);
+                
+                if (showDebug && prox > 0 && debugElements[g] && debugElements[g][i]) {
+                    const els = debugElements[g][i];
+                    els.circle.setAttribute('cx', rc.center.x);
+                    els.circle.setAttribute('cy', rc.center.y);
+                    els.circle.setAttribute('r', rc.radius);
+                    
+                    if (debugShowNums) {
+                        els.text.setAttribute('x', rc.center.x);
+                        els.text.setAttribute('y', rc.center.y);
+                        els.text.textContent = Math.round(rc.radius); 
+                    }
+                }
+            });
+        }
+        
+        if (debugGroupNodes[g]) {
+            const newDisplay = (showDebug && prox > 0) ? 'inline' : 'none';
+            if (debugGroupNodes[g].style.display !== newDisplay) {
+                debugGroupNodes[g].style.display = newDisplay;
+            }
+        }
+
+        if (gProgress[g] >= 1) {
+            gCurIdx[g] = gTgtIdx[g]; gTgtIdx[g] = pickRandomTarget(g, gCurIdx[g]);
+            gProgress[g] = 0;
+            gSrcSnap[g] = cloneGroupData(gCurIdx[g], g); gTgtSnap[g] = cloneGroupData(gTgtIdx[g], g);
+        }
+
+        if (rg) {
+            const d = shapePath(rg.circlesData, g);
+            const el = document.getElementById(`path-${g}`);
+            if (el && d) {
+                const gx = PAD + g * (CLIP + GAP) + CLIP / 2;
+                el.setAttribute('d', d);
+                el.setAttribute('transform', `translate(${gx - VW/2},${PAD + CLIP / 2 - VH/2})`);
+            }
+        }
+    }
+
+    const rc = document.getElementById('revealCircle');
+    if (rc) {
+        rc.setAttribute('cx', mouseVirtual.x); rc.setAttribute('cy', mouseVirtual.y);
+        rc.setAttribute('r', revealRadius); rc.setAttribute('opacity', mouseVirtual.x > -1000 ? '0.25' : '0');
+    }
+
+    for (let g = 0; g < NUM_GROUPS; g++) {
+        const fill = document.getElementById(`giFill-${g}`);
+        if (fill) fill.style.width = `${gProgress[g] * 100}%`;
+    }
+
+    renderId = requestAnimationFrame(renderLoop);
+}
+
+function buildGroupInfoUI() {
+    const container = document.getElementById('groupInfo'); container.innerHTML = '';
+    const letters = ['N','S','Y','N','K'];
+    for (let g = 0; g < NUM_GROUPS; g++) {
+        const div = document.createElement('div'); div.className = 'gi';
+        div.innerHTML = `<span>${letters[g]}</span><div class="gi-bar"><div class="gi-fill" id="giFill-${g}"></div></div>`;
+        container.appendChild(div);
+    }
+}
+
+document.getElementById('svgArea').addEventListener('mousemove', (e) => {
+    const rect = svg.getBoundingClientRect(); const vb = svg.viewBox.baseVal;
+    if (!vb || !vb.width) return;
+    mouseVirtual.x = (e.clientX - rect.left) / rect.width * vb.width;
+    mouseVirtual.y = (e.clientY - rect.top) / rect.height * vb.height;
+});
+document.getElementById('svgArea').addEventListener('mouseleave', () => { mouseVirtual.x = -9999; mouseVirtual.y = -9999; });
+
+function buildSVGString(groups) {
+    const w = NUM_GROUPS*(CLIP+GAP)-GAP+2*PAD, h = CLIP+2*PAD;
+    const bg = isDark ? '#1a202c' : '#f7fafc', fill = isDark ? 'rgba(237,242,247,0.9)' : 'rgb(0,0,255)';
+    let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">\n<rect width="${w}" height="${h}" fill="${bg}"/>\n<defs>\n`;
+    for (let i = 0; i < NUM_GROUPS; i++) s += `<clipPath id="c${i}"><rect x="${VW/2-CLIP/2}" y="${VH/2-CLIP/2}" width="${CLIP}" height="${CLIP}"/></clipPath>\n`;
+    s += '</defs>\n';
+    for (const g of groups) {
+        if (!g) continue; const d = shapePath(g.circlesData, g.id); if (!d) continue;
+        s += `<path d="${d}" transform="translate(${PAD + g.id * (CLIP+GAP) + CLIP/2 - VW/2},${PAD+CLIP/2-VH/2})" clip-path="url(#c${g.id})" fill="${fill}"/>\n`;
+    }
+    return s + '</svg>';
+}
+
+document.getElementById('btnExportSVG').addEventListener('click', () => {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buildSVGString(renderGroups)], { type: 'image/svg+xml' }));
+    a.download = 'NSYNK_hover_morph.svg'; a.click(); URL.revokeObjectURL(a.href); toast('SVG exported.');
+});
+
+function toast(msg, err = false) {
+    const d = document.createElement('div'); d.className = `toast ${err ? 'toast-err' : 'toast-ok'}`; d.textContent = msg;
+    document.body.appendChild(d);
+    setTimeout(() => { d.style.opacity = '0'; d.style.transform = 'translateX(-50%) translateY(-12px)'; setTimeout(() => d.remove(), 300); }, 3000);
+}
+
+// Event Listeners für File/Folder
+document.getElementById('btnFile').addEventListener('click', () => loadFromFile());
+document.getElementById('btnFolder').addEventListener('click', async () => {
+    try {
+        if (!('showDirectoryPicker' in window)) { toast('Use Chrome/Edge.', true); return; }
+        dirHandle = await window.showDirectoryPicker(); document.getElementById('btnLoad').disabled = false; toast(`Folder "${dirHandle.name}" selected.`);
+    } catch (e) { if (e.name !== 'AbortError') toast('Folder error: ' + e.message, true); }
+});
+document.getElementById('btnLoad').addEventListener('click', () => loadFromFolder());
+
+// Event Listeners für Morphing & Radius
+['Radius', 'Speed'].forEach(id => {
+    document.getElementById(`in${id}`).addEventListener('input', (e) => {
+        if (id === 'Radius') revealRadius = parseInt(e.target.value);
+        if (id === 'Speed') morphSpeed = parseFloat(e.target.value);
+    });
+});
+
+// Event Listeners für Debug Styles
+document.getElementById('chkNums').addEventListener('change', (e) => {
+    debugShowNums = e.target.checked;
+    updateDebugStyles();
+});
+
+document.getElementById('inColor').addEventListener('input', (e) => {
+    debugColor = e.target.value;
+    updateDebugStyles();
+});
+
+document.getElementById('inDash').addEventListener('input', (e) => {
+    debugDash = parseInt(e.target.value);
+    document.getElementById('lblDash').textContent = debugDash;
+    updateDebugStyles();
+});
+
+document.getElementById('chkDark').addEventListener('change', (e) => {
+    isDark = e.target.checked; document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+});
+
+setupSVG();
+</script>
+</body>
+</html>
